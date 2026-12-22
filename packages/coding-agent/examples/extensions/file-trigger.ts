@@ -5,17 +5,21 @@
  * Useful for external systems to send messages to the agent.
  *
  * Usage:
- *   echo "Run the tests" > /tmp/agent-trigger.txt
+ *   echo "Run the tests" > ~/.mupi/agent/agent-trigger.txt
  */
 
 import * as fs from "node:fs";
-import type { ExtensionAPI } from "@nerdblom/mupi-coding-agent";
+import { join } from "node:path";
+import { type ExtensionAPI, getAgentDir } from "@nerdblom/mupi-coding-agent";
 
 export default function (pi: ExtensionAPI) {
-	pi.on("session_start", async (_event, ctx) => {
-		const triggerFile = "/tmp/agent-trigger.txt";
+	let watcher: fs.FSWatcher | undefined;
 
-		fs.watch(triggerFile, () => {
+	pi.on("session_start", async (_event, ctx) => {
+		const triggerFile = join(getAgentDir(), "agent-trigger.txt");
+		fs.appendFileSync(triggerFile, ""); // fs.watch throws if the file does not exist
+
+		watcher = fs.watch(triggerFile, () => {
 			try {
 				const content = fs.readFileSync(triggerFile, "utf-8").trim();
 				if (content) {
@@ -30,7 +34,7 @@ export default function (pi: ExtensionAPI) {
 					fs.writeFileSync(triggerFile, ""); // Clear after reading
 				}
 			} catch {
-				// File might not exist yet
+				// File might have been removed
 			}
 		});
 
@@ -38,4 +42,6 @@ export default function (pi: ExtensionAPI) {
 			ctx.ui.notify(`Watching ${triggerFile}`, "info");
 		}
 	});
+
+	pi.on("session_shutdown", () => watcher?.close());
 }

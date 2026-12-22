@@ -5,8 +5,8 @@
  * When --ssh is provided, read/write/edit/bash run on the remote.
  *
  * Usage:
- *   pi -e ./ssh.ts --ssh user@host
- *   pi -e ./ssh.ts --ssh user@host:/remote/path
+ *   mupi -e ./ssh.ts --ssh user@host
+ *   mupi -e ./ssh.ts --ssh user@host:/remote/path
  *
  * Requirements:
  *   - SSH key-based auth (no password prompts)
@@ -207,14 +207,10 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	// Replace local cwd with remote cwd in system prompt
-	pi.on("before_agent_start", async (event) => {
+	pi.on("before_agent_start", (event) => {
 		const ssh = getSsh();
 		if (ssh) {
-			const modified = event.systemPrompt.replace(
-				`Current working directory: ${localCwd}`,
-				`Current working directory: ${ssh.remoteCwd} (via SSH: ${ssh.remote})`,
-			);
-			return { systemPrompt: modified };
+			event.systemPromptOptions.sections.cwd = `${ssh.remoteCwd} (via SSH: ${ssh.remote})`;
 		}
 	});
 }

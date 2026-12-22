@@ -4,8 +4,7 @@
 	"type": "module",
 	"workspaces": [
 		"packages/*",
-		"packages/coding-agent/examples/extensions/with-deps",
-		"packages/coding-agent/examples/extensions/gondolin"
+		"packages/coding-agent/examples/extensions/with-deps"
 	],
 	"scripts": {
 		"clean": "npm run clean --workspaces --if-present",

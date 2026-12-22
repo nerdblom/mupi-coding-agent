@@ -6,11 +6,11 @@
  * 1. Summarizes ALL messages (messagesToSummarize + turnPrefixMessages)
  * 2. Discards all old turns completely, keeping only the summary
  *
- * This example also demonstrates using a different model (Gemini Flash) for summarization,
+ * This example also demonstrates using a different model (DeepSeek Flash) for summarization,
  * which can be cheaper/faster than the main conversation model.
  *
  * Usage:
- *   pi --extension examples/extensions/custom-compaction.ts
+ *   mupi --extension examples/extensions/custom-compaction.ts
  */
 
 import { uuidv7 } from "@nerdblom/mupi-ai";
@@ -24,10 +24,10 @@ export default function (pi: ExtensionAPI) {
 		const { preparation, branchEntries: _, signal } = event;
 		const { messagesToSummarize, turnPrefixMessages, tokensBefore, firstKeptEntryId, previousSummary } = preparation;
 
-		// Use Gemini Flash for summarization (cheaper/faster than most conversation models)
+		// Use DeepSeek Flash for summarization (cheaper/faster than most conversation models)
 		const model = ctx.modelRegistry.find("deepseek", "deepseek-flash");
 		if (!model) {
-			ctx.ui.notify(`Could not find Gemini Flash model, using default compaction`, "warning");
+			ctx.ui.notify("Could not find DeepSeek Flash model, using default compaction", "warning");
 			return;
 		}
 

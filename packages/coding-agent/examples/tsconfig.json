@@ -32,9 +32,6 @@
 			"@nerdblom/mupi-coding-agent": [
 				"../../../packages/coding-agent/src/index.ts"
 			],
-			"@nerdblom/mupi-coding-agent/hooks": [
-				"../../../packages/coding-agent/src/core/hooks/index.ts"
-			],
 			"@nerdblom/mupi-coding-agent/*": [
 				"../../../packages/coding-agent/src/*"
 			],
@@ -56,7 +53,6 @@
 		"../test/subagent-extension.test.ts"
 	],
 	"exclude": [
-		"**/node_modules/**",
-		"./extensions/gondolin/**"
+		"**/node_modules/**"
 	]
 }

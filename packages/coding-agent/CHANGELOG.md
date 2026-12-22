@@ -8,6 +8,7 @@
 - Removed the built-in providers OpenAI, OpenAI Codex, Anthropic, Google, Google AI Ultra, Google Vertex, Azure, Amazon Bedrock, GitHub Copilot, Groq, Cerebras, Cloudflare AI Gateway, Cloudflare Workers AI, Fireworks, Hugging Face, NVIDIA NIM, OpenCode Zen and Go, Together AI, Baseten, Vercel AI Gateway, and Ant Ling, together with their `/login` and `/logout` flows. Remaining built-in providers: DeepSeek, OpenRouter, Moonshot AI (global and China), Kimi For Coding, Z.AI (global and China), Qwen Token Plan (all four variants), Xiaomi MiMo (API and three Token Plan regions), Mistral, xAI, Meta, MiniMax (global and China)
 - Removed the `warnings.anthropicExtraUsage` setting and the Anthropic subscription auth warning; remove `warnings` from `settings.json`
 - Removed the `custom-provider-anthropic` example
+- Removed the `git-checkpoint`, `shutdown-command`, `questionnaire`, `gondolin` and `mac-system-theme` extension examples. The `questionnaire` tool is now built in, and `/quit` already was.
 - Removed package installation, removal, listing, configuration and extension updates from the CLI and SDK. Use local paths in `packages` or the individual resource settings. See [migration instructions](docs/packages.md#migration). `mupi update` and `mupi update --self` update only mupi.
 - Renamed the npm packages: `@earendil-works/pi-coding-agent` is now `@nerdblom/mupi-coding-agent` (the binary is `mupi`), and `@earendil-works/pi-{ai,tui,schema}` and `pi-agent-core` are `@nerdblom/mupi-{ai,tui,schema}` and `@nerdblom/mupi-agent-core`. Extensions import from `@nerdblom/mupi-coding-agent`, `@nerdblom/mupi-ai`, `@nerdblom/mupi-agent-core` and `@nerdblom/mupi-tui`; the `@mariozechner/*` and `@earendil-works/*` import names are no longer aliased
 - Removed MCP support: the built-in `mcp` extension, `pi mcp`, `--no-mcp`, `mcp.json`, the `registerMcpServer`/`unregisterMcpServer`/`getMcpServers` extension API and the `mcp_servers_change` event
@@ -44,5 +45,9 @@
 
 ### Fixed
 
+- Fixed the `file-trigger.ts` extension example failing when its trigger file did not exist, and `provider-payload.ts` failing in projects without a `.mupi` directory. Both now use files in the agent directory.
+- Fixed the `ssh.ts` extension example leaving the local working directory in the system prompt instead of the remote one.
+- Fixed a crash while saving credentials leaving a truncated `auth.json`: it is now replaced atomically. Saving needs a writable directory, and custom ownership and ACLs of the file are not kept.
+- Fixed saving settings and project trust failing on Windows when a just-released lock was still being deleted.
 - Shell tool prompts now name the `MUPI_*` session environment variables instead of `PI_*`.
 - Session files are created with owner-only permissions (`0600`), and session directories are created with `0700`.

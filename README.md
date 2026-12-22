@@ -110,11 +110,7 @@ The docs live in [packages/coding-agent/docs](packages/coding-agent/docs/index.m
 
 mupi does not include a built-in permission system for restricting filesystem, process, network, or credential access. By default it runs with the permissions of the user and process that launched it.
 
-If you need stronger boundaries, containerize or sandbox it. See [packages/coding-agent/docs/containerization.md](packages/coding-agent/docs/containerization.md) for three patterns:
-
-- **Gondolin extension**: keep `mupi` and provider auth on the host while routing built-in tools and `!` commands into a local Linux micro-VM.
-- **Plain Docker**: run the whole `mupi` process in a local container for simple isolation.
-- **OpenShell**: run the whole `mupi` process in a policy-controlled sandbox.
+If you need stronger boundaries, containerize or sandbox it. See [packages/coding-agent/docs/containerization.md](packages/coding-agent/docs/containerization.md) for running the whole `mupi` process in a container.
 
 ## Core scope and optional extensions
 
@@ -176,7 +172,7 @@ The script needs [Bun](https://bun.sh) and runs `npm ci --ignore-scripts` unless
 
 npm dependency changes are reviewed as code changes.
 
-- Direct external dependencies are pinned to exact versions. Internal workspace packages remain version-ranged.
+- Direct external dependencies are pinned to exact versions. Internal workspace packages are pinned to exact versions too.
 - `.npmrc` sets `save-exact=true` and `min-release-age=2` to avoid same-day dependency releases during npm resolution.
 - `package-lock.json` is the dependency ground truth. Pre-commit blocks accidental lockfile commits unless `MUPI_ALLOW_LOCKFILE_CHANGE=1` is set.
 - `npm run check` verifies pinned direct deps, native TypeScript import compatibility, and the generated coding-agent install lock.
