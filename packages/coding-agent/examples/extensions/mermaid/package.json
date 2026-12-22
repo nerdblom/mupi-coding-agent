@@ -1,0 +1,7 @@
+{
+  "name": "mupi-extension-mermaid",
+  "private": true,
+  "type": "module",
+  "pi": { "extensions": ["./index.ts"] },
+  "dependencies": { "lovely-mermaid": "0.3.3" }
+}

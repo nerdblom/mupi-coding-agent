@@ -1,0 +1,62 @@
+// Type-checks the example extensions against the modules extensions see at run time (core/extensions/virtual-modules.ts):
+// "@nerdblom/mupi-ai" is the extension view, which adds TypeBox's Type, Static and TSchema to the compat entry (the
+// view imports "@nerdblom/mupi-ai/compat", so that path stays the package's own).
+// The other paths repeat the root tsconfig.json; keep them in sync.
+// Also the test that imports the subagent example: it type-checks only against the extension view.
+{
+	"extends": "../../../tsconfig.json",
+	"compilerOptions": {
+		"paths": {
+			"@nerdblom/mupi-schema": [
+				"../../../packages/schema/src/index.ts"
+			],
+			"@nerdblom/mupi-schema/formats": [
+				"../../../packages/schema/src/formats/index.ts"
+			],
+			"@nerdblom/mupi-ai": [
+				"../../../packages/coding-agent/src/core/extensions/pi-ai-extension-view.ts"
+			],
+			"@nerdblom/mupi-ai/oauth": [
+				"../../../packages/ai/src/oauth.ts"
+			],
+			"@nerdblom/mupi-ai/*": [
+				"../../../packages/ai/src/*.ts",
+				"../../../packages/ai/src/providers/*.ts"
+			],
+			"@nerdblom/mupi-ai/dist/*": [
+				"../../../packages/ai/src/*"
+			],
+			"@nerdblom/mupi-agent-core": [
+				"../../../packages/agent/src/index.ts"
+			],
+			"@nerdblom/mupi-coding-agent": [
+				"../../../packages/coding-agent/src/index.ts"
+			],
+			"@nerdblom/mupi-coding-agent/hooks": [
+				"../../../packages/coding-agent/src/core/hooks/index.ts"
+			],
+			"@nerdblom/mupi-coding-agent/*": [
+				"../../../packages/coding-agent/src/*"
+			],
+			"typebox": [
+				"../../../node_modules/typebox"
+			],
+			"@nerdblom/mupi-tui": [
+				"../../../packages/tui/src/index.ts"
+			],
+			"@nerdblom/mupi-tui/*": [
+				"../../../packages/tui/src/*"
+			]
+		}
+	},
+	"include": [
+		"./extensions/**/*",
+		"../../*/src/**/*.d.ts",
+		"../test/suite/regressions/8261-subagent-project-trust.test.ts",
+		"../test/subagent-extension.test.ts"
+	],
+	"exclude": [
+		"**/node_modules/**",
+		"./extensions/gondolin/**"
+	]
+}
