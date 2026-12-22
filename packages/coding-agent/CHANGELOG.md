@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed `mupi update` failing with HTTP 404 for release binaries: it now downloads through the GitHub API, which private repositories require. Binaries of 0.2.0 and older need one manual download.
+
 ## [0.2.0] - 2026-12-22
 
 ### Breaking Changes

@@ -103,10 +103,11 @@ export async function getLatestPiRelease(
 		? data.assets
 				.map((item): ReleaseAsset | undefined => {
 					if (typeof item !== "object" || item === null) return undefined;
-					const record = item as { name?: unknown; browser_download_url?: unknown };
-					if (typeof record.name !== "string" || typeof record.browser_download_url !== "string") return undefined;
+					// browser_download_url returns 404 for private repositories, even with a token.
+					const record = item as { name?: unknown; url?: unknown };
+					if (typeof record.name !== "string" || typeof record.url !== "string") return undefined;
 					const name = record.name.trim();
-					const downloadUrl = record.browser_download_url.trim();
+					const downloadUrl = record.url.trim();
 					return name && downloadUrl ? { name, downloadUrl } : undefined;
 				})
 				.filter((asset): asset is ReleaseAsset => asset !== undefined)

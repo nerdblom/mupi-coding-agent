@@ -88,6 +88,10 @@ describe("binary self-update", () => {
 			],
 		});
 
+		expect(fetch).toHaveBeenCalledTimes(2);
+		for (const [, init] of vi.mocked(fetch).mock.calls) {
+			expect(new Headers(init?.headers).get("accept")).toBe("application/octet-stream");
+		}
 		expect(JSON.parse(readFileSync(join(installDir, "package.json"), "utf8"))).toEqual({ version: "1.9.2" });
 	});
 

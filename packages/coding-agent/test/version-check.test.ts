@@ -31,8 +31,16 @@ describe("version checks", () => {
 			Response.json({
 				tag_name: "v1.2.4",
 				assets: [
-					{ name: "pi-linux-x64.tar.gz", browser_download_url: "https://example.test/pi-linux-x64.tar.gz" },
-					{ name: "SHA256SUMS", browser_download_url: "https://example.test/SHA256SUMS" },
+					{
+						name: "pi-linux-x64.tar.gz",
+						url: "https://api.example.test/assets/1",
+						browser_download_url: "https://example.test/pi-linux-x64.tar.gz",
+					},
+					{
+						name: "SHA256SUMS",
+						url: "https://api.example.test/assets/2",
+						browser_download_url: "https://example.test/SHA256SUMS",
+					},
 				],
 			}),
 		);
@@ -42,8 +50,8 @@ describe("version checks", () => {
 			version: "1.2.4",
 			tag: "v1.2.4",
 			assets: [
-				{ name: "pi-linux-x64.tar.gz", downloadUrl: "https://example.test/pi-linux-x64.tar.gz" },
-				{ name: "SHA256SUMS", downloadUrl: "https://example.test/SHA256SUMS" },
+				{ name: "pi-linux-x64.tar.gz", downloadUrl: "https://api.example.test/assets/1" },
+				{ name: "SHA256SUMS", downloadUrl: "https://api.example.test/assets/2" },
 			],
 		});
 		expect(fetchMock).toHaveBeenCalledWith(

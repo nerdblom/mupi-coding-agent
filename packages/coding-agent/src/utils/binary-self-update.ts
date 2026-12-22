@@ -51,7 +51,8 @@ function getAuthHeaders(userAgent?: string): Record<string, string> {
 async function downloadBuffer(url: string, label: string, userAgent?: string): Promise<Buffer> {
 	const response = await fetchWithRetry(
 		url,
-		{ headers: getAuthHeaders(userAgent) },
+		// The GitHub asset API returns JSON metadata unless the binary is requested.
+		{ headers: { ...getAuthHeaders(userAgent), accept: "application/octet-stream" } },
 		{ maxRetries: 2, timeoutMs: 60_000 },
 	);
 	if (!response.ok) {
