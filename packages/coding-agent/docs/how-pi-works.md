@@ -1,6 +1,6 @@
 # How mupi Works
 
-mupi is a lean, standalone, minimal and extensible coding-agent harness: a core agent loop with `read`, `bash`, `edit`, and `write` tools and session management, extended through extensions, skills, prompt templates, themes, and packages. It has no hosted services. It is derived from [pi](https://github.com/earendil-works/pi) by Mario Zechner (MIT) and runs side by side with it, with its own binary, `~/.mupi/agent/` directory, `.mupi/` project directory, and `MUPI_*` environment variables.
+mupi is a lean, standalone, minimal and extensible coding-agent harness: a core agent loop with `read`, `bash`, `edit`, `write`, and `questionnaire` tools and session management, extended through extensions, skills, prompt templates, themes, and packages. It has no hosted services. It is derived from [pi](https://github.com/earendil-works/pi) by Mario Zechner (MIT) and runs side by side with it, with its own binary, `~/.mupi/agent/` directory, `.mupi/` project directory, and `MUPI_*` environment variables.
 
 mupi coordinates model requests, tool execution, context assembly, and session storage. A session is mupi's record of a conversation, including messages, tool calls and results, model changes, compactions, and other events.
 

@@ -1,6 +1,6 @@
 # mupi
 
-mupi (pronounced "muh-pie") is a lean, standalone, minimal and extensible coding-agent harness. It has a core agent loop with `read`, `bash`, `edit`, and `write` tools and session management, and you extend it through extensions, skills, prompt templates, themes, and packages. Give it a goal and a working folder, and it can inspect files, run commands, edit content, and work through multi-step tasks.
+mupi (pronounced "muh-pie") is a lean, standalone, minimal and extensible coding-agent harness. It has a core agent loop with `read`, `bash`, `edit`, `write`, and `questionnaire` tools and session management, and you extend it through extensions, skills, prompt templates, themes, and packages. Give it a goal and a working folder, and it can inspect files, run commands, edit content, and work through multi-step tasks.
 
 mupi has no hosted services: the model catalog is checked into the repository, there is no telemetry, no hosted installer, and no cloud share viewer. It is derived from [pi](https://github.com/earendil-works/pi) by Mario Zechner (MIT) and keeps that attribution. It runs side by side with the original pi: mupi uses its own binary (`mupi`), user directory (`~/.mupi/agent/`), project directory (`.mupi/`), and environment variables (`MUPI_*`).
 

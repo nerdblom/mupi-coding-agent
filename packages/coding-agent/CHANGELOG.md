@@ -29,6 +29,7 @@
 
 ### Added
 
+- Added the built-in `questionnaire` tool, enabled by default: several questions at once, single or multiple choice, and free-text answers in the interactive UI. Disable it with `"defaultTools": ["-questionnaire"]`.
 - Added `/compact-at <tokens|percent|default>` to set or clear the automatic compaction trigger for the current model. The footer shows an overridden trigger as `(auto 500k)`.
 - Pasting images in interactive mode now attaches them to the message instead of inserting a temporary file path. Each image gets a marker (`[Image #1]`, `[Image #2]`) that keeps its number for the whole session, and writing the marker again attaches the same image.
 

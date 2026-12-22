@@ -4,7 +4,7 @@
 
 # mupi
 
-mupi (pronounced "muh-pie") is a lean, standalone, minimal and extensible coding-agent harness: a core agent loop with `read`, `bash`, `edit` and `write` tools and session management, extended through extensions, skills, prompt templates, themes and packages.
+mupi (pronounced "muh-pie") is a lean, standalone, minimal and extensible coding-agent harness: a core agent loop with `read`, `bash`, `edit`, `write` and `questionnaire` tools and session management, extended through extensions, skills, prompt templates, themes and packages.
 
 It is derived from [pi](https://github.com/earendil-works/pi) by Mario Zechner (MIT) and keeps that attribution. It runs side by side with the original pi: different binary (`mupi`), different user directory (`~/.mupi/agent/`), different project directory (`.mupi/`), different environment variables (`MUPI_*`).
 
@@ -118,7 +118,7 @@ If you need stronger boundaries, containerize or sandbox it. See [packages/codin
 
 ## Core scope and optional extensions
 
-The core handles coding sessions, the four default tools and extension loading. Keep specialized workflows and provider-specific interfaces in optional extensions. A core addition should explain why existing extension APIs are insufficient and how it affects startup and installation size.
+The core handles coding sessions, the default tools and extension loading. Keep specialized workflows and provider-specific interfaces in optional extensions. A core addition should explain why existing extension APIs are insufficient and how it affects startup and installation size.
 
 From a built checkout, load the optional Mermaid diagram renderer with the following command.
 

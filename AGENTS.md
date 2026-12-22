@@ -2,7 +2,7 @@
 
 ## Core scope
 
-- Keep the default agent focused on reliable coding sessions, the four default tools, session management and extension loading.
+- Keep the default agent focused on reliable coding sessions, the default tools (read, bash, edit, write, questionnaire), session management and extension loading.
 - Implement specialized workflows and provider-specific UI as optional extensions. Explain why an existing extension API cannot handle a proposed core feature.
 - Justify new runtime dependencies and check their effect on installation size and startup.
 

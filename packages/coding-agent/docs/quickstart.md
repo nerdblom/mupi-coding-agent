@@ -1,6 +1,6 @@
 # Quickstart
 
-mupi is a lean, standalone, minimal and extensible coding-agent harness: a core agent loop with `read`, `bash`, `edit`, and `write` tools and session management, extended through extensions, skills, prompt templates, themes, and packages. It has no hosted services: the model catalog is checked into the repository, and there is no telemetry, no hosted installer, and no cloud share viewer. It is derived from [pi](https://github.com/earendil-works/pi) by Mario Zechner (MIT) and keeps that attribution.
+mupi is a lean, standalone, minimal and extensible coding-agent harness: a core agent loop with `read`, `bash`, `edit`, `write`, and `questionnaire` tools and session management, extended through extensions, skills, prompt templates, themes, and packages. It has no hosted services: the model catalog is checked into the repository, and there is no telemetry, no hosted installer, and no cloud share viewer. It is derived from [pi](https://github.com/earendil-works/pi) by Mario Zechner (MIT) and keeps that attribution.
 
 mupi runs in your terminal and works with files on your machine. To use it, you need access to a model through a supported provider. This can be a subscription, an API key, or a local model.
 
