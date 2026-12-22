@@ -52,3 +52,4 @@
 - Shell tool prompts now name the `MUPI_*` session environment variables instead of `PI_*`.
 - Session files are created with owner-only permissions (`0600`), and session directories are created with `0700`.
 - Updated `minimatch` to 11.0.19 and `semver` to 7.8.6 to fix reported vulnerabilities (GHSA-3924-r96c-gp9w, GHSA-rfgr-cjwv-66j6).
+- Fixed slow rendering of long transcripts and of non-ASCII text. A frame of a 50,000-line transcript takes about 8 ms instead of 57 ms ([#6665](https://github.com/earendil-works/pi/issues/6665)).
