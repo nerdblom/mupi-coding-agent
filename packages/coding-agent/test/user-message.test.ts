@@ -1,3 +1,4 @@
+import { resetCapabilitiesCache, setCapabilities } from "@nerdblom/mupi-tui";
 import { describe, expect, test } from "vitest";
 import { UserMessageComponent } from "../src/modes/interactive/components/user-message.ts";
 import { initTheme } from "../src/modes/interactive/theme/theme.ts";
@@ -67,6 +68,47 @@ describe("UserMessageComponent", () => {
 		component.invalidate();
 
 		expect(stripAnsi(component.render(80).join("\n"))).toContain("Message after");
+	});
+
+	test("renders attached images after the message text", () => {
+		initTheme("dark");
+		setCapabilities({ images: "kitty", trueColor: true, hyperlinks: true });
+		try {
+			const image = {
+				type: "image" as const,
+				mimeType: "image/png",
+				data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
+			};
+			const component = new UserMessageComponent("look at [Image #1]", undefined, 1, [], undefined, undefined, {
+				images: [image],
+			});
+
+			const rendered = component.render(80).join("\n");
+			expect(stripAnsi(rendered)).toContain("look at [Image #1]");
+			expect(rendered).toContain("\x1b_G");
+		} finally {
+			resetCapabilitiesCache();
+		}
+	});
+
+	test("omits inline images when the terminal cannot display them", () => {
+		initTheme("dark");
+		setCapabilities({ images: null, trueColor: true, hyperlinks: false });
+		try {
+			const image = {
+				type: "image" as const,
+				mimeType: "image/png",
+				data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
+			};
+			const component = new UserMessageComponent("look at [Image #1]", undefined, 1, [], undefined, undefined, {
+				images: [image],
+			});
+
+			expect(stripAnsi(component.render(80).join("\n"))).toContain("look at [Image #1]");
+			expect(component.render(80).join("\n")).not.toContain("\x1b_G");
+		} finally {
+			resetCapabilitiesCache();
+		}
 	});
 
 	test("passes persisted entry identity in transformer context; live leaves it undefined", () => {

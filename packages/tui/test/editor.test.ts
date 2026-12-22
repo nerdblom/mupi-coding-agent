@@ -4526,4 +4526,38 @@ describe("Editor component", () => {
 			assert.strictEqual(submitted, pastedText);
 		});
 	});
+
+	describe("Image marker atomic behavior", () => {
+		it("treats [Image #N] markers as single units for navigation and deletion", () => {
+			const editor = new Editor(createTestTUI(), defaultEditorTheme);
+			editor.insertTextAtCursor("A[Image #1]B[Image #2]C");
+			editor.handleInput("\x01"); // start of line
+
+			editor.handleInput("\x1b[C"); // past A
+			assert.deepStrictEqual(editor.getCursor(), { line: 0, col: 1 });
+			editor.handleInput("\x1b[C"); // skip first marker
+			assert.deepStrictEqual(editor.getCursor(), { line: 0, col: 11 });
+			editor.handleInput("\x1b[C"); // past B
+			editor.handleInput("\x1b[C"); // skip second marker
+			assert.deepStrictEqual(editor.getCursor(), { line: 0, col: 22 });
+
+			editor.setText("A[Image #1]B");
+			editor.handleInput("\x7f"); // backspace deletes B only
+			assert.strictEqual(editor.getText(), "A[Image #1]");
+			editor.handleInput("\x7f"); // backspace deletes the whole marker
+			assert.strictEqual(editor.getText(), "A");
+		});
+
+		it("keeps image markers atomic when wrapping narrow lines", () => {
+			const marker = "[Image #1]";
+			const line = `${marker} text`;
+			const segments = [
+				{ segment: marker, index: 0, input: line },
+				{ segment: " ", index: marker.length, input: line },
+				{ segment: "text", index: marker.length + 1, input: line },
+			];
+			const chunks = wordWrapLine(line, 10, segments);
+			assert.strictEqual(chunks[0]?.text, marker);
+		});
+	});
 });

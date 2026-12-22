@@ -16,7 +16,7 @@ To include files or images:
 
 - Type `@` to search for a file and add it to your prompt.
 - Press `Tab` to complete a path.
-- Paste an image or drag it into a compatible terminal.
+- Paste an image or drag it into a compatible terminal. Each pasted image gets a numbered marker (`[Image #1]`, `[Image #2]`) that stays the same for the whole session. Writing a marker in a later message attaches that image again.
 
 ## Follow mupi's work
 

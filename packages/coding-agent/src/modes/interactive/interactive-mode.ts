@@ -3,9 +3,7 @@
  * Handles TUI rendering and user interaction, delegating business logic to AgentSession.
  */
 
-import * as crypto from "node:crypto";
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentMessage, ThinkingLevel } from "@nerdblom/mupi-agent-core";
 import type { AuthEvent, AuthPrompt } from "@nerdblom/mupi-ai";
@@ -121,7 +119,7 @@ import type { TruncationResult } from "../../core/tools/truncate.ts";
 import { hasTrustRequiringProjectResources, ProjectTrustStore } from "../../core/trust-manager.ts";
 import { getUsageCostBreakdown } from "../../core/usage-totals.ts";
 import { copyToClipboard, readClipboardFilePaths, readClipboardText } from "../../utils/clipboard.ts";
-import { extensionForImageMimeType, readClipboardImage } from "../../utils/clipboard-image.ts";
+import { readClipboardImage } from "../../utils/clipboard-image.ts";
 import { flushStdout } from "../../utils/flush-stdout.ts";
 import { ensurePngTranscoder } from "../../utils/image-convert.ts";
 import { getCwdRelativePath, pathsEqual, resolvePath, shortenHomePath } from "../../utils/paths.ts";
@@ -245,8 +243,19 @@ class ExpandableText extends ThemedText implements Expandable {
 
 type ExtensionDialogComponent = Component & { dispose?(): void };
 
-type CompactionQueuedMessage = {
+const IMAGE_MARKER_REGEX = /\[Image #(\d+)\]/g;
+
+type QueuedInput = {
 	text: string;
+	images?: ImageContent[];
+};
+
+/** Image numbers referenced in `text`, in order of first appearance. */
+function imageMarkerIds(text: string): number[] {
+	return [...new Set(Array.from(text.matchAll(IMAGE_MARKER_REGEX), (match) => Number(match[1])))];
+}
+
+type CompactionQueuedMessage = QueuedInput & {
 	mode: "steer" | "followUp";
 };
 
@@ -531,8 +540,12 @@ export class InteractiveMode {
 	private keybindings: KeybindingsManager;
 	private version: string;
 	private isInitialized = false;
-	private onInputCallback?: (text: string) => void;
-	private pendingUserInputs: string[] = [];
+	private onInputCallback?: (input: QueuedInput) => void;
+	private pendingUserInputs: QueuedInput[] = [];
+	/** Images pasted in this process by marker number. A number is never reused within a session. */
+	private pastedImages = new Map<number, ImageContent>();
+	/** Incremented for every submitted draft so a late clipboard paste never lands in the next one. */
+	private submitGeneration = 0;
 	private activeStatusIndicator: StatusIndicator | undefined = undefined;
 	private activeWorkingIndicatorEmbedded = false;
 	private readonly idleStatus = new IdleStatus();
@@ -1223,7 +1236,8 @@ export class InteractiveMode {
 		while (true) {
 			const userInput = await this.getUserInput();
 			try {
-				await this.session.prompt(userInput);
+				if (userInput.images) await this.session.prompt(userInput.text, { images: userInput.images });
+				else await this.session.prompt(userInput.text);
 			} catch (error: unknown) {
 				const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
 				this.showError(errorMessage);
@@ -1880,7 +1894,9 @@ export class InteractiveMode {
 				newSession: async (options) => {
 					this.clearStatusIndicator();
 					try {
-						return await this.runtimeHost.newSession(options);
+						const result = await this.runtimeHost.newSession(options);
+						if (!result.cancelled) this.resetPastedImages();
+						return result;
 					} catch (error: unknown) {
 						return this.handleFatalRuntimeError("Failed to create session", error);
 					}
@@ -3004,7 +3020,7 @@ export class InteractiveMode {
 		};
 
 		// Handle clipboard paste (triggered on Ctrl+V). Copied files use their original paths,
-		// images are attached via temporary files, and plain text is the final fallback.
+		// images become numbered attachments in the message, and plain text is the final fallback.
 		this.defaultEditor.onPasteImage = () => {
 			void this.handleClipboardPaste();
 		};
@@ -3025,8 +3041,15 @@ export class InteractiveMode {
 	}
 
 	private async handleClipboardPaste(): Promise<void> {
+		const submitGeneration = this.submitGeneration;
+		const stalePaste = (): boolean => {
+			if (submitGeneration === this.submitGeneration) return false;
+			this.showStatus("Clipboard paste finished after the input was submitted; paste again");
+			return true;
+		};
 		try {
 			const filePaths = await readClipboardFilePaths();
+			if (stalePaste()) return;
 			if (filePaths) {
 				if (filePaths.some((filePath) => /\p{Cc}/u.test(filePath))) {
 					throw new Error("Clipboard file path contains control characters");
@@ -3044,25 +3067,76 @@ export class InteractiveMode {
 			}
 
 			const image = await readClipboardImage();
+			if (stalePaste()) return;
 			if (image) {
-				const tmpDir = os.tmpdir();
-				const ext = extensionForImageMimeType(image.mimeType) ?? "png";
-				const fileName = `pi-clipboard-${crypto.randomUUID()}.${ext}`;
-				const filePath = path.join(tmpDir, fileName);
-				fs.writeFileSync(filePath, Buffer.from(image.bytes));
+				const id = this.nextImageId();
+				this.pastedImages.set(id, {
+					type: "image",
+					data: Buffer.from(image.bytes).toString("base64"),
+					mimeType: image.mimeType,
+				});
 
-				this.editor.insertTextAtCursor?.(filePath);
+				const marker = `[Image #${id}]`;
+				const cursor = this.editor.getCursor?.();
+				const currentLine = cursor ? (this.editor.getText().split("\n")[cursor.line] ?? "") : "";
+				const characterBeforeCursor = cursor && cursor.col > 0 ? currentLine[cursor.col - 1] : "";
+				const characterAfterCursor = cursor ? currentLine[cursor.col] : "";
+				const leadingSpace = characterBeforeCursor && !/\s/.test(characterBeforeCursor) ? " " : "";
+				const trailingSpace = characterAfterCursor && !/\s/.test(characterAfterCursor) ? " " : "";
+				this.editor.insertTextAtCursor?.(`${leadingSpace}${marker}${trailingSpace}`);
 				this.ui.requestRender();
 				return;
 			}
 
 			const text = await readClipboardText();
+			if (stalePaste()) return;
 			if (text) {
 				this.editor.insertTextAtCursor?.(text);
 				this.ui.requestRender();
 			}
 		} catch (error) {
 			this.showError(`Failed to paste from clipboard: ${error instanceof Error ? error.message : String(error)}`);
+		}
+	}
+
+	/** Images by marker number: those saved in the session, plus those pasted but not saved yet. */
+	private getSessionImages(): Map<number, ImageContent> {
+		const images = new Map<number, ImageContent>();
+		for (const entry of this.sessionManager.getEntries()) {
+			if (entry.type !== "message" || entry.message.role !== "user") continue;
+			const ids = imageMarkerIds(this.getUserMessageText(entry.message));
+			const attached = this.getUserMessageImages(entry.message);
+			// Unequal counts mean the markers cannot be paired with the images reliably.
+			if (ids.length !== attached.length) continue;
+			for (const [index, id] of ids.entries()) images.set(id, attached[index]!);
+		}
+		for (const [id, image] of this.pastedImages) images.set(id, image);
+		return images;
+	}
+
+	private nextImageId(): number {
+		let highest = Math.max(0, ...this.pastedImages.keys(), ...imageMarkerIds(this.editor.getText()));
+		for (const entry of this.sessionManager.getEntries()) {
+			if (entry.type !== "message" || entry.message.role !== "user") continue;
+			highest = Math.max(highest, ...imageMarkerIds(this.getUserMessageText(entry.message)));
+		}
+		return highest + 1;
+	}
+
+	/** Attachments for the markers in `text`. */
+	private getImagesForText(text: string): ImageContent[] | undefined {
+		const ids = imageMarkerIds(text);
+		if (ids.length === 0) return undefined;
+		const sessionImages = this.getSessionImages();
+		const images = ids.flatMap((id) => sessionImages.get(id) ?? []);
+		return images.length > 0 ? images : undefined;
+	}
+
+	/** Start numbering over for another session, keeping the images the draft still refers to. */
+	private resetPastedImages(): void {
+		const drafted = new Set(imageMarkerIds(this.editor.getText()));
+		for (const id of this.pastedImages.keys()) {
+			if (!drafted.has(id)) this.pastedImages.delete(id);
 		}
 	}
 
@@ -3075,6 +3149,7 @@ export class InteractiveMode {
 		this.defaultEditor.onSubmit = async (text: string) => {
 			text = text.trim();
 			if (!text) return;
+			this.submitGeneration++;
 
 			// Handle commands
 			if (text === "/settings") {
@@ -3218,6 +3293,8 @@ export class InteractiveMode {
 				}
 			}
 
+			const images = this.getImagesForText(text);
+
 			// Queue input during compaction (extension commands execute immediately)
 			if (this.session.isCompacting) {
 				if (this.isExtensionCommand(text)) {
@@ -3225,7 +3302,7 @@ export class InteractiveMode {
 					this.editor.setText("");
 					await this.session.prompt(text);
 				} else {
-					this.queueCompactionMessage(text, "steer");
+					this.queueCompactionMessage(text, "steer", images);
 				}
 				return;
 			}
@@ -3235,7 +3312,8 @@ export class InteractiveMode {
 			if (this.session.isStreaming) {
 				this.editor.addToHistory?.(text);
 				this.editor.setText("");
-				await this.session.prompt(text, { streamingBehavior: "steer" });
+				if (images) await this.session.prompt(text, { streamingBehavior: "steer", images });
+				else await this.session.prompt(text, { streamingBehavior: "steer" });
 				this.updatePendingMessagesDisplay();
 				this.ui.requestRender();
 				return;
@@ -3245,10 +3323,11 @@ export class InteractiveMode {
 			// First, move any pending bash components to chat
 			this.flushPendingBashComponents();
 
+			const input: QueuedInput = images ? { text, images } : { text };
 			if (this.onInputCallback) {
-				this.onInputCallback(text);
+				this.onInputCallback(input);
 			} else {
-				this.pendingUserInputs.push(text);
+				this.pendingUserInputs.push(input);
 			}
 			this.editor.addToHistory?.(text);
 		};
@@ -3675,6 +3754,12 @@ export class InteractiveMode {
 		return textBlocks.map((c) => (c as { text: string }).text).join("");
 	}
 
+	/** Extract image attachments from a user message */
+	private getUserMessageImages(message: Message): ImageContent[] {
+		if (message.role !== "user" || typeof message.content === "string") return [];
+		return message.content.filter((block): block is ImageContent => block.type === "image");
+	}
+
 	/** Show a tool health status update in the chat. */
 	private showToolHealthStatus(status: { type: "info" | "warning"; message: string }): void {
 		if (!this.toolHealthStatusStarted) {
@@ -3814,10 +3899,17 @@ export class InteractiveMode {
 				break;
 			case "user": {
 				const textContent = this.getUserMessageText(message);
-				if (textContent) {
+				const images = this.getUserMessageImages(message);
+				if (textContent || images.length > 0) {
 					if (this.chatContainer.children.length > 0) {
 						this.chatContainer.addChild(new Spacer(1));
 					}
+					const userMessageOptions = {
+						images,
+						showImages: this.settingsManager.getShowImages(),
+						imageWidthCells: this.settingsManager.getImageWidthCells(),
+						requestRender: () => this.ui.requestRender(),
+					};
 					const skillBlock = parseSkillBlock(textContent);
 					if (skillBlock) {
 						// Render skill block (collapsible)
@@ -3832,15 +3924,16 @@ export class InteractiveMode {
 						component.setExpanded(this.toolOutputExpanded);
 						this.chatContainer.addChild(component);
 						// Render user message separately if present
-						if (skillBlock.userMessage) {
+						if (skillBlock.userMessage || images.length > 0) {
 							this.chatContainer.addChild(new Spacer(1));
 							const userComponent = new UserMessageComponent(
-								skillBlock.userMessage,
+								skillBlock.userMessage ?? "",
 								this.getMarkdownThemeWithSettings(),
 								this.outputPad,
 								this.session.extensionRunner.getMarkdownTransformers(),
 								options?.messageId,
 								options?.timestamp,
+								userMessageOptions,
 							);
 							this.chatContainer.addChild(userComponent);
 						}
@@ -3852,10 +3945,11 @@ export class InteractiveMode {
 							this.session.extensionRunner.getMarkdownTransformers(),
 							options?.messageId,
 							options?.timestamp,
+							userMessageOptions,
 						);
 						this.chatContainer.addChild(userComponent);
 					}
-					if (options?.populateHistory) {
+					if (options?.populateHistory && textContent) {
 						this.editor.addToHistory?.(textContent);
 					}
 				}
@@ -4128,16 +4222,16 @@ export class InteractiveMode {
 		);
 	}
 
-	async getUserInput(): Promise<string> {
+	async getUserInput(): Promise<QueuedInput> {
 		const queuedInput = this.pendingUserInputs.shift();
 		if (queuedInput !== undefined) {
 			return queuedInput;
 		}
 
 		return new Promise((resolve) => {
-			this.onInputCallback = (text: string) => {
+			this.onInputCallback = (input: QueuedInput) => {
 				this.onInputCallback = undefined;
-				resolve(text);
+				resolve(input);
 			};
 		});
 	}
@@ -4389,6 +4483,7 @@ export class InteractiveMode {
 	private async handleFollowUp(): Promise<void> {
 		const text = (this.editor.getExpandedText?.() ?? this.editor.getText()).trim();
 		if (!text) return;
+		this.submitGeneration++;
 
 		// Queue input during compaction (extension commands execute immediately)
 		if (this.session.isCompacting) {
@@ -4397,7 +4492,7 @@ export class InteractiveMode {
 				this.editor.setText("");
 				await this.session.prompt(text);
 			} else {
-				this.queueCompactionMessage(text, "followUp");
+				this.queueCompactionMessage(text, "followUp", this.getImagesForText(text));
 			}
 			return;
 		}
@@ -4405,9 +4500,11 @@ export class InteractiveMode {
 		// Alt+Enter queues a follow-up message (waits until agent finishes)
 		// This handles extension commands (execute immediately), prompt template expansion, and queueing
 		if (this.session.isStreaming) {
+			const images = this.getImagesForText(text);
 			this.editor.addToHistory?.(text);
 			this.editor.setText("");
-			await this.session.prompt(text, { streamingBehavior: "followUp" });
+			if (images) await this.session.prompt(text, { streamingBehavior: "followUp", images });
+			else await this.session.prompt(text, { streamingBehavior: "followUp" });
 			this.updatePendingMessagesDisplay();
 			this.ui.requestRender();
 		}
@@ -4627,8 +4724,8 @@ export class InteractiveMode {
 		return allQueued.length;
 	}
 
-	private queueCompactionMessage(text: string, mode: "steer" | "followUp"): void {
-		this.compactionQueuedMessages.push({ text, mode });
+	private queueCompactionMessage(text: string, mode: "steer" | "followUp", images?: ImageContent[]): void {
+		this.compactionQueuedMessages.push(images ? { text, mode, images } : { text, mode });
 		this.editor.addToHistory?.(text);
 		this.editor.setText("");
 		this.updatePendingMessagesDisplay();
@@ -4672,9 +4769,11 @@ export class InteractiveMode {
 					if (this.isExtensionCommand(message.text)) {
 						await this.session.prompt(message.text);
 					} else if (message.mode === "followUp") {
-						await this.session.followUp(message.text);
+						if (message.images) await this.session.followUp(message.text, message.images);
+						else await this.session.followUp(message.text);
 					} else {
-						await this.session.steer(message.text);
+						if (message.images) await this.session.steer(message.text, message.images);
+						else await this.session.steer(message.text);
 					}
 				}
 				this.updatePendingMessagesDisplay();
@@ -4702,7 +4801,12 @@ export class InteractiveMode {
 
 			// Start a prompt when idle, or queue it into a run still finishing compaction.
 			const promptPromise = this.session
-				.prompt(firstPrompt.text, { streamingBehavior: firstPrompt.mode })
+				.prompt(
+					firstPrompt.text,
+					firstPrompt.images
+						? { streamingBehavior: firstPrompt.mode, images: firstPrompt.images }
+						: { streamingBehavior: firstPrompt.mode },
+				)
 				.catch((error) => {
 					restoreQueue(error);
 				});
@@ -4712,9 +4816,11 @@ export class InteractiveMode {
 				if (this.isExtensionCommand(message.text)) {
 					await this.session.prompt(message.text);
 				} else if (message.mode === "followUp") {
-					await this.session.followUp(message.text);
+					if (message.images) await this.session.followUp(message.text, message.images);
+					else await this.session.followUp(message.text);
 				} else {
-					await this.session.steer(message.text);
+					if (message.images) await this.session.steer(message.text, message.images);
+					else await this.session.steer(message.text);
 				}
 			}
 			this.updatePendingMessagesDisplay();
@@ -4825,7 +4931,7 @@ export class InteractiveMode {
 					onShowImagesChange: (enabled) => {
 						this.settingsManager.setShowImages(enabled);
 						for (const child of this.chatContainer.children) {
-							if (child instanceof ToolExecutionComponent) {
+							if (child instanceof ToolExecutionComponent || child instanceof UserMessageComponent) {
 								child.setShowImages(enabled);
 							}
 						}
@@ -4833,7 +4939,7 @@ export class InteractiveMode {
 					onImageWidthCellsChange: (width) => {
 						this.settingsManager.setImageWidthCells(width);
 						for (const child of this.chatContainer.children) {
-							if (child instanceof ToolExecutionComponent) {
+							if (child instanceof ToolExecutionComponent || child instanceof UserMessageComponent) {
 								child.setImageWidthCells(width);
 							}
 						}
@@ -5573,6 +5679,7 @@ export class InteractiveMode {
 			if (result.cancelled) {
 				return result;
 			}
+			this.resetPastedImages();
 			this.showStatus("Resumed session");
 			return result;
 		} catch (error: unknown) {
@@ -5584,7 +5691,10 @@ export class InteractiveMode {
 							withSession: options?.withSession,
 							projectTrustContextFactory: (cwd) => this.createProjectTrustContext(cwd),
 						});
-						if (!result.cancelled) this.showStatus(`Resumed session in ${error.issue.fallbackCwd}`);
+						if (!result.cancelled) {
+							this.resetPastedImages();
+							this.showStatus(`Resumed session in ${error.issue.fallbackCwd}`);
+						}
 						return result;
 					}
 					case "fork":
@@ -5615,6 +5725,7 @@ export class InteractiveMode {
 			fs.rmSync(forkPath, { force: true });
 			return result;
 		}
+		this.resetPastedImages();
 		this.showStatus(`Forked into new session ${fork.getSessionId()} in ${cwd}`);
 		return result;
 	}
@@ -6326,12 +6437,14 @@ export class InteractiveMode {
 				this.showStatus("Import cancelled");
 				return;
 			}
+			this.resetPastedImages();
 			this.showStatus(`Session imported from: ${inputPath}`);
 		} catch (error: unknown) {
 			if (error instanceof MissingSessionCwdError) {
 				switch (await this.promptForMissingSessionCwd(error)) {
 					case "continue": {
 						const result = await this.runtimeHost.importFromJsonl(inputPath, error.issue.fallbackCwd);
+						if (!result.cancelled) this.resetPastedImages();
 						this.showStatus(result.cancelled ? "Import cancelled" : `Session imported from: ${inputPath}`);
 						return;
 					}
@@ -6619,6 +6732,7 @@ export class InteractiveMode {
 			if (result.cancelled) {
 				return;
 			}
+			this.resetPastedImages();
 			this.chatContainer.addChild(new Spacer(1));
 			this.chatContainer.addChild(new ThemedText(() => theme.fg("accent", "✓ New session started"), 1, 1));
 			this.ui.requestRender();
