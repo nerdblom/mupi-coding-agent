@@ -1,10 +1,10 @@
 {
 	"name": "mupi-install",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"private": true,
 	"description": "Lockfile root pinning the mupi runtime dependency tree.",
 	"dependencies": {
-		"@nerdblom/mupi-coding-agent": "0.2.0"
+		"@nerdblom/mupi-coding-agent": "0.2.1"
 	},
 	"engines": {
 		"node": ">=22.19.0"

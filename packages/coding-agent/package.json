@@ -1,6 +1,6 @@
 {
 	"name": "@nerdblom/mupi-coding-agent",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Coding agent CLI with read, bash, edit, write tools and session management",
 	"type": "module",
 	"piConfig": {
@@ -37,9 +37,9 @@
 		"prepublishOnly": "npm run clean && npm run build"
 	},
 	"dependencies": {
-		"@nerdblom/mupi-agent-core": "0.2.0",
-		"@nerdblom/mupi-ai": "0.2.0",
-		"@nerdblom/mupi-tui": "0.2.0",
+		"@nerdblom/mupi-agent-core": "0.2.1",
+		"@nerdblom/mupi-ai": "0.2.1",
+		"@nerdblom/mupi-tui": "0.2.1",
 		"@silvia-odwyer/photon-node": "0.3.4",
 		"chalk": "6.0.0",
 		"cross-spawn": "7.1.2",

@@ -1,6 +1,6 @@
 {
 	"name": "@nerdblom/mupi-evals",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"private": true,
 	"type": "module",
 	"scripts": {
@@ -12,8 +12,8 @@
 		"test": "vitest run --config vitest.test.config.ts"
 	},
 	"devDependencies": {
-		"@nerdblom/mupi-ai": "0.2.0",
-		"@nerdblom/mupi-coding-agent": "0.2.0",
+		"@nerdblom/mupi-ai": "0.2.1",
+		"@nerdblom/mupi-coding-agent": "0.2.1",
 		"@types/node": "22.19.19",
 		"@vitest-evals/core": "0.15.0",
 		"vitest": "4.1.12",

@@ -1,6 +1,6 @@
 {
 	"name": "@nerdblom/mupi-ai",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Unified LLM API with automatic model discovery and provider configuration",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -62,7 +62,7 @@
 		"prepublishOnly": "npm run clean && npm run build"
 	},
 	"dependencies": {
-		"@nerdblom/mupi-schema": "0.2.0",
+		"@nerdblom/mupi-schema": "0.2.1",
 		"partial-json": "0.1.7"
 	},
 	"keywords": [
