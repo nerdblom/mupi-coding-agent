@@ -28,12 +28,12 @@ A release is a GitHub Release on `nerdblom/mupi-coding-agent` with standalone bi
 
    Load and follow [interactive-testing.md](interactive-testing.md) for the tmux workflow. Start the release binary from `/tmp`, not the repo root.
 
-   `npm run release:local` additionally packs the workspace packages into tarballs and installs them into isolated directories. Its helper script still names the shims `pi`; check that it works before relying on it.
+   `npm run release:local` additionally packs the workspace packages into tarballs and installs them into isolated directories.
 
 3. **Run the release script**:
    ```bash
-   MUPI_ALLOW_LOCKFILE_CHANGE=1 npm_config_min_release_age=0 npm run release:patch    # fixes + additions
-   MUPI_ALLOW_LOCKFILE_CHANGE=1 npm_config_min_release_age=0 npm run release:minor    # breaking changes
+   npm_config_min_release_age=0 npm run release:patch    # fixes + additions
+   npm_config_min_release_age=0 npm run release:minor    # breaking changes
    ```
    If the test suite already passed and only fails from machine load, `MUPI_RELEASE_SKIP_TESTS=1` skips `./test.sh` in the release script; checks and the packed install check still run. Use it only with the user's approval.
 
@@ -45,13 +45,13 @@ A release is a GitHub Release on `nerdblom/mupi-coding-agent` with standalone bi
    ```bash
    git push origin main:release
    ```
-   This triggers `.github/workflows/release.yml` (it can also be started with `workflow_dispatch`). The workflow stamps the version (the package version, or the latest release's patch version plus one when the package version is not newer), builds all six binaries, smoke-tests the Linux x64 binary's `--version`, writes `SHA256SUMS`, and creates the GitHub Release `vX.Y.Z` with generated notes. The tag is created by that last step.
+   This triggers `.github/workflows/release.yml` (it can also be started with `workflow_dispatch`). The workflow stamps the version (the package version, or the latest release's patch version plus one when the package version is not newer), builds all six binaries, smoke-tests the Linux x64 binary's `--version`, runs `./test.sh`, writes `SHA256SUMS`, and creates the GitHub Release `vX.Y.Z` with generated notes. The tag is created by that last step.
 
 5. **Verify**: check the workflow run and the release:
    ```bash
    gh run list --workflow release.yml --limit 3
    gh release view --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}'
    ```
-   All six archives and `SHA256SUMS` must be present. The repository is private, so `mupi update` and the startup version check need `GITHUB_TOKEN` or `GH_TOKEN` in the environment; confirm `mupi update --self` from an older binary picks up the new release.
+   All six archives and `SHA256SUMS` must be present. The repository is private, so `mupi update` needs `GITHUB_TOKEN` or `GH_TOKEN` in the environment; confirm `mupi update --self` from an older binary picks up the new release.
 
 6. **If the workflow fails**: inspect the failed job. The release is created in the last step, so a failure earlier leaves no tag and no release; fix the cause on `main` and push `main:release` again, or rerun the workflow. If `gh release create` itself succeeded but the assets are wrong, delete the release and its tag (`gh release delete vX.Y.Z --cleanup-tag`) only with the user's approval, then rerun. Do not rerun `npm run release:patch` or `npm run release:minor` for the same version.

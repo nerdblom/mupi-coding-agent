@@ -174,7 +174,7 @@ npm dependency changes are reviewed as code changes.
 
 - Direct external dependencies are pinned to exact versions. Internal workspace packages are pinned to exact versions too.
 - `.npmrc` sets `save-exact=true` and `min-release-age=2` to avoid same-day dependency releases during npm resolution.
-- `package-lock.json` is the dependency ground truth. Pre-commit blocks accidental lockfile commits unless `MUPI_ALLOW_LOCKFILE_CHANGE=1` is set.
+- `package-lock.json` is the dependency ground truth.
 - `npm run check` verifies pinned direct deps, native TypeScript import compatibility, and the generated coding-agent install lock.
 - `packages/coding-agent/install-lock/` is generated from the root lockfile and pins the coding agent's transitive dependencies for the Nix build.
 - Documented installs use `--ignore-scripts` where supported.
