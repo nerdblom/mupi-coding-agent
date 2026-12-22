@@ -27,7 +27,7 @@ describe.skipIf(!API_KEY)("AgentSession tree navigation e2e", () => {
 	});
 
 	it("should navigate to user message and put text in editor", async () => {
-		const { session } = ctx;
+		const { session, sessionManager } = ctx;
 
 		// Build conversation: u1 -> a1 -> u2 -> a2
 		await session.prompt("First message");
@@ -35,22 +35,20 @@ describe.skipIf(!API_KEY)("AgentSession tree navigation e2e", () => {
 		await session.prompt("Second message");
 		await session.agent.waitForIdle();
 
-		// Get tree entries
-		const tree = session.sessionManager.getTree();
-		expect(tree.length).toBe(1);
+		expect(sessionManager.getTree().length).toBe(1);
 
-		// Find the first user entry (u1)
-		const rootNode = tree[0];
-		expect(rootNode.entry.type).toBe("message");
+		// Find the first user entry (u1); its parent is the leading system message
+		const u1 = sessionManager.getEntries().find((e) => e.type === "message" && e.message.role === "user")!;
+		expect(u1.parentId).not.toBeNull();
 
-		// Navigate to root user message without summarization
-		const result = await session.navigateTree(rootNode.entry.id, { summarize: false });
+		// Navigate to the first user message without summarization
+		const result = await session.navigateTree(u1.id, { summarize: false });
 
 		expect(result.cancelled).toBe(false);
 		expect(result.editorText).toBe("First message");
 
-		// After navigating to root user message, leaf should be null (empty conversation)
-		expect(session.sessionManager.getLeafId()).toBeNull();
+		// Only the leading system message remains before the leaf
+		expect(sessionManager.getLeafId()).toBe(u1.parentId);
 	}, 60000);
 
 	it("should navigate to non-user message without editor text", async () => {
@@ -84,12 +82,11 @@ describe.skipIf(!API_KEY)("AgentSession tree navigation e2e", () => {
 		await session.prompt("What is 3+3?");
 		await session.agent.waitForIdle();
 
-		// Get tree and find first user message
-		const tree = sessionManager.getTree();
-		const rootNode = tree[0];
+		const u1 = sessionManager.getEntries().find((e) => e.type === "message" && e.message.role === "user")!;
+		expect(u1.parentId).not.toBeNull();
 
-		// Navigate to root user message WITH summarization
-		const result = await session.navigateTree(rootNode.entry.id, { summarize: true });
+		// Navigate to the first user message WITH summarization
+		const result = await session.navigateTree(u1.id, { summarize: true });
 
 		expect(result.cancelled).toBe(false);
 		expect(result.editorText).toBe("What is 2+2?");
@@ -98,8 +95,8 @@ describe.skipIf(!API_KEY)("AgentSession tree navigation e2e", () => {
 		expect(result.summaryEntry?.summary).toBeTruthy();
 		expect(result.summaryEntry?.summary.length).toBeGreaterThan(0);
 
-		// Summary should be a root entry (parentId = null) since we navigated to root user
-		expect(result.summaryEntry?.parentId).toBeNull();
+		// Summary should be attached to the parent of u1 (the leading system message)
+		expect(result.summaryEntry?.parentId).toBe(u1.parentId);
 
 		// Leaf should be the summary entry
 		expect(sessionManager.getLeafId()).toBe(result.summaryEntry?.id);

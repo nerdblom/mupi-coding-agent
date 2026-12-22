@@ -45,7 +45,7 @@ describe.skipIf(!API_KEY)("AgentSession forking", () => {
 	});
 
 	async function createSession(noSession: boolean = false) {
-		const model = getModel("deepseek", "deepseek-v4-pro")!;
+		const model = getModel("deepseek", "deepseek-flash")!;
 		sessionManager = noSession ? SessionManager.inMemory(tempDir) : SessionManager.create(tempDir);
 		const authStorage = AuthStorage.create(join(tempDir, "auth.json"));
 		await authStorage.modify("deepseek", async () => ({ type: "api_key", key: API_KEY! }));
@@ -102,7 +102,7 @@ describe.skipIf(!API_KEY)("AgentSession forking", () => {
 		session = runtimeHost.session;
 		expect(result.selectedText).toBe("Say hello");
 
-		expect(session.messages.length).toBe(0);
+		expect(session.messages.map((message) => message.role)).toEqual(["system"]);
 		expect(session.sessionFile).not.toBeNull();
 		expect(existsSync(session.sessionFile!)).toBe(false);
 	});
@@ -124,7 +124,7 @@ describe.skipIf(!API_KEY)("AgentSession forking", () => {
 		session = runtimeHost.session;
 		expect(result.selectedText).toBe("Say hi");
 
-		expect(session.messages.length).toBe(0);
+		expect(session.messages.map((message) => message.role)).toEqual(["system"]);
 		expect(session.sessionFile).toBeUndefined();
 	});
 
@@ -149,8 +149,6 @@ describe.skipIf(!API_KEY)("AgentSession forking", () => {
 		session = runtimeHost.session;
 		expect(result.selectedText).toBe("Say two");
 
-		expect(session.messages.length).toBe(2);
-		expect(session.messages[0].role).toBe("user");
-		expect(session.messages[1].role).toBe("assistant");
+		expect(session.messages.map((message) => message.role)).toEqual(["system", "user", "assistant"]);
 	}, 60000);
 });

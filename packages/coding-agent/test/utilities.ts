@@ -254,7 +254,7 @@ export async function createTestSession(options: TestSessionOptions = {}): Promi
 	const tempDir = join(tmpdir(), `pi-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 	mkdirSync(tempDir, { recursive: true });
 
-	const model = getModel("deepseek", "deepseek-v4-pro")!;
+	const model = getModel("deepseek", "deepseek-flash")!;
 	const agent = new Agent({
 		getApiKey: () => API_KEY,
 		initialState: {

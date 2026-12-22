@@ -84,7 +84,7 @@ describe.skipIf(!API_KEY)("Compaction extensions", () => {
 	}
 
 	async function createSession(extensions: Extension[]) {
-		const model = getModel("deepseek", "deepseek-v4-pro")!;
+		const model = getModel("deepseek", "deepseek-flash")!;
 		const agent = new Agent({
 			getApiKey: () => API_KEY,
 			streamFn: streamSimple,

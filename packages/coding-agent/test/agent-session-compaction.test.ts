@@ -46,7 +46,7 @@ describe.skipIf(!API_KEY)("AgentSession compaction e2e", () => {
 	});
 
 	async function createSession(inMemory = false) {
-		const model = getModel("deepseek", "deepseek-v4-pro")!;
+		const model = getModel("deepseek", "deepseek-flash")!;
 		const agent = new Agent({
 			getApiKey: () => API_KEY,
 			streamFn: streamSimple,
@@ -102,9 +102,9 @@ describe.skipIf(!API_KEY)("AgentSession compaction e2e", () => {
 		const messages = session.messages;
 		expect(messages.length).toBeGreaterThan(0);
 
-		// First message should be the summary (a user message with summary content)
-		const firstMsg = messages[0];
-		expect(firstMsg.role).toBe("compactionSummary");
+		// The summary follows the leading system message
+		expect(messages[0]?.role).toBe("system");
+		expect(messages[1]?.role).toBe("compactionSummary");
 	}, 120000);
 
 	it("should maintain valid session state after compaction", async () => {
