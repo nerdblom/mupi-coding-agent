@@ -15,9 +15,9 @@ const MAX_DESCRIPTION_LENGTH = 1024;
 
 const IGNORE_FILE_NAMES = [".gitignore", ".ignore", ".fdignore"];
 
-type IgnoreMatcher = ReturnType<typeof ignore>;
+export type IgnoreMatcher = ReturnType<typeof ignore>;
 
-function toPosixPath(p: string): string {
+export function toPosixPath(p: string): string {
 	return p.split(sep).join("/");
 }
 
@@ -44,7 +44,7 @@ function prefixIgnorePattern(line: string, prefix: string): string | null {
 	return negated ? `!${prefixed}` : prefixed;
 }
 
-function addIgnoreRules(ig: IgnoreMatcher, dir: string, rootDir: string): void {
+export function addIgnoreRules(ig: IgnoreMatcher, dir: string, rootDir: string): void {
 	const relativeDir = relative(rootDir, dir);
 	const prefix = relativeDir ? `${toPosixPath(relativeDir)}/` : "";
 

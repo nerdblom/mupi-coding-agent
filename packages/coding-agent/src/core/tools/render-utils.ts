@@ -1,5 +1,4 @@
 import { pathToFileURL } from "node:url";
-import type { ImageContent, TextContent } from "@nerdblom/mupi-ai";
 import { getCapabilities, getImageDimensions, hyperlink, imageFallback } from "@nerdblom/mupi-tui";
 import type { Theme } from "../../modes/interactive/theme/theme.ts";
 import { stripAnsi } from "../../utils/ansi.ts";
@@ -76,11 +75,6 @@ export function getTextOutput(
 
 	return output;
 }
-
-export type ToolRenderResultLike<TDetails> = {
-	content: (TextContent | ImageContent)[];
-	details: TDetails;
-};
 
 const COLLAPSED_ARGS_CHARS = 100;
 

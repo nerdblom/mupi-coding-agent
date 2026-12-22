@@ -5,6 +5,7 @@
 ### Breaking Changes
 
 - Removed LaTeX math rendering from `Markdown`: the `renderLatex` option and the exported `renderLatex` function and `RenderLatexOptions` type are gone. Math delimiters now render as plain Markdown text
+- Removed the unused `isPunctuationChar` from `utils`
 
 ### Added
 

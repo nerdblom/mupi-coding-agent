@@ -22,7 +22,6 @@
 		"dist",
 		"docs",
 		"schemas",
-		"containerization.md",
 		"CHANGELOG.md"
 	],
 	"scripts": {

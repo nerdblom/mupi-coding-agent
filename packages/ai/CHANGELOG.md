@@ -17,6 +17,7 @@
 - Removed request telemetry, the telemetry package and cache warming helpers.
 - Removed the `Transport` type, `StreamOptions.transport`, `StreamOptions.websocketConnectTimeoutMs` and WebSocket retry error patterns. Remaining provider APIs use HTTP only
 - Removed the unused `@nerdblom/mupi-ai/lazy-oauth` entrypoint (`registerLazyOAuthFlows()`). Bundles that split at dynamic imports load OAuth flows through the existing lazy loaders.
+- Removed unused exports: `createAssistantMessageDiagnostic`, `extractDiagnosticError`, `getOverflowPatterns`, `withoutInitialSystemMessage` and `providerHeadersToRecord`, and from `@nerdblom/mupi-ai/compat` `getApiProviders` and the deprecated `streamSimpleAnthropic`, `streamSimpleMistral`, `streamSimpleOpenAICompletions` and `streamSimpleOpenAIResponses`. Use `streamSimple` from the matching `@nerdblom/mupi-ai/api/*` module.
 
 ### Changed
 

@@ -1,4 +1,4 @@
-import type { Context, Message, SystemMessage, Tool, ToolReference, TranscriptContext } from "../types.ts";
+import type { Context, SystemMessage, Tool, ToolReference, TranscriptContext } from "../types.ts";
 import { contentText, getSystemMessageText } from "./text.ts";
 
 export type { TranscriptContext } from "../types.ts";
@@ -47,11 +47,6 @@ function isSystemMessage(message: { role: string }): message is SystemMessage {
 export function getInitialSystemMessage(messages: TranscriptMessages): SystemMessage | undefined {
 	const first = messages[0];
 	return first && isSystemMessage(first) ? first : undefined;
-}
-
-/** Drop the leading system message for APIs that carry the prompt outside the message list. */
-export function withoutInitialSystemMessage(messages: Message[]): Message[] {
-	return getInitialSystemMessage(messages) ? messages.slice(1) : messages;
 }
 
 /** Resolve the tools available after applying every transcript delta in order. */

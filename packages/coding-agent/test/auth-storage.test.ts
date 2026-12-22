@@ -1,4 +1,15 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+	chmodSync,
+	existsSync,
+	lstatSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type CredentialStore, createModels, type Provider } from "@nerdblom/mupi-ai";
@@ -661,6 +672,20 @@ describe("AuthStorage", () => {
 
 		await expect(models.getAuth(providerId)).rejects.toMatchObject({ code: "auth" });
 		await expect(models.getAuth(providerId)).resolves.toMatchObject({ auth: { apiKey: "refreshed-access" } });
+	});
+
+	test.skipIf(process.platform === "win32")("replaces a symlinked auth file, keeping link and mode", async () => {
+		writeAuthJson({ anthropic: { type: "api_key", key: "old" } });
+		chmodSync(authJsonPath, 0o640);
+		const aliasPath = join(tempDir, "alias.json");
+		symlinkSync(authJsonPath, aliasPath);
+
+		await AuthStorage.create(aliasPath).modify("anthropic", async () => ({ type: "api_key", key: "new" }));
+
+		expect(lstatSync(aliasPath).isSymbolicLink()).toBe(true);
+		expect(statSync(authJsonPath).mode & 0o777).toBe(0o640);
+		expect(JSON.parse(readFileSync(authJsonPath, "utf8"))).toEqual({ anthropic: { type: "api_key", key: "new" } });
+		expect(readdirSync(tempDir).sort()).toEqual(["alias.json", "auth.json"]);
 	});
 
 	test("does not overwrite malformed auth files", async () => {

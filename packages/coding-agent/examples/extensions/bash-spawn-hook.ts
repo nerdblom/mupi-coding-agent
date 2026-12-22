@@ -4,7 +4,7 @@
  * Adjusts command, cwd, and env before execution.
  *
  * Usage:
- *   pi -e ./bash-spawn-hook.ts
+ *   mupi -e ./bash-spawn-hook.ts
  */
 
 import type { ExtensionAPI } from "@nerdblom/mupi-coding-agent";

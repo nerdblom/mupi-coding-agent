@@ -1,6 +1,6 @@
 # Examples
 
-Example code for the pi-coding-agent SDK, CLI integration, and extensions.
+Example code for the mupi SDK, CLI integration, and extensions.
 
 ## Directories
 

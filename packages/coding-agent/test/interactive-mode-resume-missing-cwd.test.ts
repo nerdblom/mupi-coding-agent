@@ -10,6 +10,7 @@ type SwitchSession = (sessionPath: string, options?: { cwdOverride?: string }) =
 
 type ResumeContext = {
 	clearStatusIndicator: () => void;
+	resetPastedImages: () => void;
 	runtimeHost: { switchSession: SwitchSession };
 	sessionManager: SessionManager;
 	showStatus: (message: string) => void;
@@ -68,6 +69,7 @@ describe("InteractiveMode /resume with a missing session cwd", () => {
 		const showStatus = vi.fn();
 		const context: ResumeContext = {
 			clearStatusIndicator: vi.fn(),
+			resetPastedImages: vi.fn(),
 			runtimeHost: { switchSession },
 			sessionManager: SessionManager.create(currentCwd, currentSessionDir),
 			showStatus,

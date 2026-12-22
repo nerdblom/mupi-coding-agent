@@ -71,6 +71,15 @@ jobs:
           actual="$("${GITHUB_WORKSPACE}/packages/coding-agent/binaries/linux-x64/mupi" --version)"
           test "${actual}" = "${{ steps.version.outputs.version }}"
 
+      # After the build: tests import workspace packages from dist/.
+      - name: Test
+        run: |
+          set -euo pipefail
+          # The grep and find tool tests need rg and fd.
+          sudo apt-get update
+          sudo apt-get install -y ripgrep fd-find
+          ./test.sh
+
       - name: Publish GitHub Release
         run: |
           set -euo pipefail

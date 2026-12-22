@@ -1,6 +1,6 @@
 import type { ModelsRefreshResult } from "@nerdblom/mupi-ai";
+import { raceWithAbortSignal } from "@nerdblom/mupi-ai/utils/abort";
 import type { ModelRuntime } from "../../core/model-runtime.ts";
-import { raceWithAbortSignal } from "../../utils/abort.ts";
 
 type ModelCatalogRuntime = Pick<ModelRuntime, "refresh">;
 

@@ -4,37 +4,63 @@
  */
 
 import type { AuthOperationOptions, Credential, CredentialInfo, CredentialStore } from "@nerdblom/mupi-ai";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
-import { dirname, join } from "path";
+import { raceWithAbortSignal } from "@nerdblom/mupi-ai/utils/abort";
+import { randomUUID } from "crypto";
+import {
+	accessSync,
+	chmodSync,
+	constants,
+	existsSync,
+	lstatSync,
+	mkdirSync,
+	readFileSync,
+	readlinkSync,
+	realpathSync,
+	renameSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from "fs";
+import { dirname, join, resolve } from "path";
 import lockfile from "proper-lockfile";
 import { setTimeout as sleep } from "timers/promises";
 import { getAgentDir } from "../config.ts";
-import { raceWithAbortSignal } from "../utils/abort.ts";
+import { getRetryableLockErrorCode, lockSyncWithRetry } from "../utils/lock-retry.ts";
 import { getFileRevision, normalizePath } from "../utils/paths.ts";
 import { stripBom } from "../utils/text.ts";
 import { clearConfigValueCacheEntry, isCommandConfigValue, resolveConfigValue } from "./resolve-config-value.ts";
 
 type AuthStorageData = Record<string, Credential>;
 
-// On Windows, a just-removed lock directory can stay "delete pending" while another process
-// (antivirus, indexer, another pi checking the lock) still has it open. mkdir then fails with
-// EPERM until that handle closes. Retry this briefly so real permission errors still fail fast.
+// Retry Windows EPERM only briefly so real permission errors still fail fast.
 const MAX_EPERM_RETRIES = 5;
-
-function getRetryableLockErrorCode(error: unknown): "ELOCKED" | "EPERM" | undefined {
-	const code = error instanceof Error && "code" in error ? error.code : undefined;
-	if (code === "ELOCKED") return code;
-	if (code === "EPERM" && process.platform === "win32") return code;
-	return undefined;
-}
 
 type LockResult<T> = {
 	result: T;
 	next?: string;
 };
 
-// The mode applies only on creation so administrator-managed modes and ACLs remain intact.
+// The mode applies only to new files; writeAuthFile keeps an existing file's administrator-managed mode.
 const AUTH_FILE_WRITE_OPTIONS = { encoding: "utf-8", mode: 0o600 } as const;
+
+// Write a temp file and rename it over the target, so a crash cannot leave truncated JSON.
+function writeAuthFile(path: string, content: string): void {
+	// Resolving first keeps a symlinked auth.json a link.
+	const target = realpathSync(path);
+	// rename ignores the target's permissions; keep a read-only auth.json read-only.
+	accessSync(target, constants.W_OK);
+	const tempPath = `${target}.${randomUUID()}.tmp`;
+	try {
+		writeFileSync(tempPath, content, { ...AUTH_FILE_WRITE_OPTIONS, flag: "wx" });
+		chmodSync(tempPath, statSync(target).mode & 0o777);
+		// shortcut: on Windows, rename fails while a program without delete sharing holds the target open;
+		// add a bounded EPERM/EACCES/EBUSY retry if that is reported.
+		renameSync(tempPath, target);
+	} catch (error) {
+		rmSync(tempPath, { force: true });
+		throw error;
+	}
+}
 
 type AuthFileReload = {
 	controller: AbortController;
@@ -73,25 +99,15 @@ export class FileAuthStorageBackend implements AuthStorageBackend {
 	}
 
 	private ensureFileExists(): void {
-		if (!existsSync(this.authPath)) {
-			writeFileSync(this.authPath, "{}", AUTH_FILE_WRITE_OPTIONS);
-		}
-	}
-
-	private acquireLockSyncWithRetry(path: string): () => void {
-		const maxAttempts = 10;
-		const delayMs = 20;
-		for (let attempt = 1; ; attempt++) {
-			try {
-				// Lock the resolved file so symlinked aliases of auth.json share one lock (#11655).
-				return lockfile.lockSync(path);
-			} catch (error) {
-				if (!getRetryableLockErrorCode(error) || attempt === maxAttempts) throw error;
-				const start = Date.now();
-				while (Date.now() - start < delayMs) {
-					// Sleep synchronously to avoid changing callers to async.
-				}
-			}
+		if (existsSync(this.authPath)) return;
+		// "wx" does not follow symlinks, so create the target of a dangling link directly.
+		const target = lstatSync(this.authPath, { throwIfNoEntry: false })?.isSymbolicLink()
+			? resolve(dirname(this.authPath), readlinkSync(this.authPath))
+			: this.authPath;
+		try {
+			writeFileSync(target, "{}", { ...AUTH_FILE_WRITE_OPTIONS, flag: "wx" });
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
 		}
 	}
 
@@ -101,11 +117,12 @@ export class FileAuthStorageBackend implements AuthStorageBackend {
 
 		let release: (() => void) | undefined;
 		try {
-			release = this.acquireLockSyncWithRetry(this.authPath);
+			// Lock the resolved file so symlinked aliases of auth.json share one lock (#11655).
+			release = lockSyncWithRetry(this.authPath);
 			const current = existsSync(this.authPath) ? readFileSync(this.authPath, "utf-8") : undefined;
 			const { result, next } = fn(current);
 			if (next !== undefined) {
-				writeFileSync(this.authPath, next, AUTH_FILE_WRITE_OPTIONS);
+				writeAuthFile(this.authPath, next);
 			}
 			return result;
 		} finally {
@@ -186,7 +203,7 @@ export class FileAuthStorageBackend implements AuthStorageBackend {
 			throwIfCompromised();
 			options?.signal?.throwIfAborted();
 			if (next !== undefined) {
-				writeFileSync(this.authPath, next, AUTH_FILE_WRITE_OPTIONS);
+				writeAuthFile(this.authPath, next);
 			}
 			throwIfCompromised();
 			return result;

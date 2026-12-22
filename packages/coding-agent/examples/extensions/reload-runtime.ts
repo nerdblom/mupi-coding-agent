@@ -20,7 +20,7 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	// LLM-callable tool. Tools do not receive ExtensionCommandContext, so they cannot call
-	// ctx.reload(), and Pi cannot reload while the agent is running. The tool records the
+	// ctx.reload(), and mupi cannot reload while the agent is running. The tool records the
 	// request and ends the run; the agent_settled handler then runs the command above.
 	let reloadRequested = false;
 
@@ -32,7 +32,7 @@ export default function (pi: ExtensionAPI) {
 		async execute() {
 			reloadRequested = true;
 			return {
-				content: [{ type: "text", text: "Reload requested. Pi reloads after this response." }],
+				content: [{ type: "text", text: "Reload requested. mupi reloads after this response." }],
 				details: {},
 				terminate: true,
 			};

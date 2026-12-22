@@ -12,18 +12,6 @@ export interface SourceInfo {
 	baseDir?: string;
 }
 
-export interface SourcePackageIdentity {
-	source: string;
-	scope: SourceScope;
-}
-
-export function getSourcePackageKey(identity: SourcePackageIdentity): string {
-	return JSON.stringify({
-		source: identity.source,
-		scope: identity.scope,
-	});
-}
-
 /** Prefix of built-in tool and extension paths, such as `builtin:read` or `builtin:demo`. */
 export const BUILTIN_PATH_PREFIX = "builtin:";
 

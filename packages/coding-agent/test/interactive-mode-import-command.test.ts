@@ -12,6 +12,7 @@ type InteractiveModePrototype = {
 
 type ImportCommandContext = {
 	clearStatusIndicator: () => void;
+	resetPastedImages: () => void;
 	runtimeHost: { importFromJsonl: (inputPath: string, cwdOverride?: string) => Promise<{ cancelled: boolean }> };
 	showError: (message: string) => void;
 	showStatus: (message: string) => void;
@@ -59,6 +60,7 @@ describe("InteractiveMode /import parsing", () => {
 
 		const context: ImportCommandContext = {
 			clearStatusIndicator: vi.fn(),
+			resetPastedImages: vi.fn(),
 			runtimeHost: { importFromJsonl },
 			showError,
 			showStatus,
@@ -91,6 +93,7 @@ describe("InteractiveMode /import parsing", () => {
 
 		const context: ImportCommandContext = {
 			clearStatusIndicator: vi.fn(),
+			resetPastedImages: vi.fn(),
 			runtimeHost: { importFromJsonl },
 			showError,
 			showStatus,
@@ -124,6 +127,7 @@ describe("InteractiveMode /import parsing", () => {
 
 		const context: ImportCommandContext = {
 			clearStatusIndicator: vi.fn(),
+			resetPastedImages: vi.fn(),
 			runtimeHost: { importFromJsonl },
 			showError,
 			showStatus,

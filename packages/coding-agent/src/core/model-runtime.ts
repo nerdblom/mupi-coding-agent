@@ -41,8 +41,8 @@ import {
 } from "@nerdblom/mupi-ai";
 import * as builtinProviderCatalog from "@nerdblom/mupi-ai/providers/all";
 import { personalizeOpenRouterCatalog } from "@nerdblom/mupi-ai/providers/openrouter";
+import { operationSignal, raceWithAbortSignal } from "@nerdblom/mupi-ai/utils/abort";
 import { getAgentDir } from "../config.ts";
-import { operationSignal, raceWithAbortSignal } from "../utils/abort.ts";
 import { AuthStorage as DefaultAuthStorage } from "./auth-storage.ts";
 import { ModelConfig } from "./model-config.ts";
 import { FileModelsStore, InMemoryCodingAgentModelsStore } from "./models-store.ts";
