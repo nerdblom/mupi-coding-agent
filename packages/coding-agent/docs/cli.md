@@ -202,7 +202,7 @@ Extensions may register additional long-form options. Unknown short options are 
 
 Run `mupi update` or `mupi update --self`. Add `--force` to reinstall the latest release. Manage [local resource bundles](packages.md) separately.
 
-`mupi update` finds the latest release on GitHub Releases of `nerdblom/mupi-coding-agent`. The repository is private, so set `GITHUB_TOKEN` or `GH_TOKEN` in the environment, or the lookup fails. For a release binary, it downloads the archive for your platform, checks it against `SHA256SUMS`, and replaces the installation directory in place. That directory must be dedicated to mupi and writable.
+`mupi update` finds the latest release on GitHub Releases of `nerdblom/mupi-coding-agent`. Set `GITHUB_TOKEN` or `GH_TOKEN` in the environment if GitHub's rate limit for anonymous requests blocks the lookup. For a release binary, it downloads the archive for your platform, checks it against `SHA256SUMS`, and replaces the installation directory in place. That directory must be dedicated to mupi and writable.
 
 `mupi update` cannot update mupi when you run it from a source checkout or another package manager provides it, such as Nix. Pull and rebuild the checkout (`git pull && npm install --ignore-scripts && npm run build`) or update through that package manager.
 

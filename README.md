@@ -55,12 +55,7 @@ To run from TypeScript sources without building the final bundle, use `./mupi-te
 
 Each release on `nerdblom/mupi-coding-agent` ships standalone binaries: `mupi-darwin-arm64.tar.gz`, `mupi-darwin-x64.tar.gz`, `mupi-linux-x64.tar.gz`, `mupi-linux-arm64.tar.gz`, `mupi-windows-x64.zip` and `mupi-windows-arm64.zip`, plus a `SHA256SUMS` file. Download the archive for your platform, verify it against `SHA256SUMS`, extract it and put `mupi` on your `PATH`.
 
-The repository is private. Set a token for explicit release lookups and downloads with `mupi update`.
-
-```bash
-export GITHUB_TOKEN=...   # or GH_TOKEN
-mupi update --self
-```
+Update a release binary with `mupi update --self`.
 
 Interactive startup skips release and package update checks.
 

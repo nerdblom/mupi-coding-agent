@@ -27,7 +27,7 @@ cd packages/coding-agent
 npm link        # provides the `mupi` command
 ```
 
-The repository is private, so `mupi update` needs `GITHUB_TOKEN` or `GH_TOKEN` in the environment. Interactive startup skips update checks.
+Interactive startup skips update checks.
 
 Start mupi in the directory where you want it to work:
 

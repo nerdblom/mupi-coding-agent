@@ -83,7 +83,7 @@ These variables are read by mupi itself:
 | `MUPI_PACKAGE_DIR` | Override the package directory, useful for Nix/Guix store paths |
 | `MUPI_OFFLINE` | Disable automatic model-list refreshes. Same as `--offline` |
 | `MUPI_SELF_UPDATE_COMMAND` | Command `mupi update` runs to update mupi itself, split on whitespace, with `{packageName}`, `{version}`, and `{installSpec}` placeholders. Takes precedence over the `selfUpdateCommand` setting. See [Custom update command](cli.md#custom-update-command) |
-| `GITHUB_TOKEN`, `GH_TOKEN` | Authenticate requests to the private `nerdblom/mupi-coding-agent` GitHub Releases for the latest-release check and `mupi update` |
+| `GITHUB_TOKEN`, `GH_TOKEN` | Optional. Authenticate `mupi update` requests to GitHub Releases, which raises GitHub's rate limit |
 | `MUPI_CACHE_RETENTION` | Set to `long` for extended provider prompt caching where supported |
 | `MUPI_CLEAR_ON_SHRINK` | Set to `1` to clear empty rows when rendered content shrinks; the `terminal.clearOnShrink` setting takes precedence. See [Settings](settings.md) |
 | `MUPI_HARDWARE_CURSOR` | Set to `1` to show the hardware cursor; see [Terminal setup](terminal-setup.md) |

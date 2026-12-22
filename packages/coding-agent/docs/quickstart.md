@@ -31,7 +31,7 @@ mupi does not need dependency lifecycle scripts, so `--ignore-scripts` is safe f
 
 ### Download a release binary
 
-Each release on [GitHub Releases](https://github.com/nerdblom/mupi-coding-agent/releases) provides `mupi-darwin-arm64.tar.gz`, `mupi-darwin-x64.tar.gz`, `mupi-linux-x64.tar.gz`, `mupi-linux-arm64.tar.gz`, `mupi-windows-x64.zip`, and `mupi-windows-arm64.zip`, plus a `SHA256SUMS` file. The repository is private, so downloading requires access to it. With the GitHub CLI, for example on Linux x64:
+Each release on [GitHub Releases](https://github.com/nerdblom/mupi-coding-agent/releases) provides `mupi-darwin-arm64.tar.gz`, `mupi-darwin-x64.tar.gz`, `mupi-linux-x64.tar.gz`, `mupi-linux-arm64.tar.gz`, `mupi-windows-x64.zip`, and `mupi-windows-arm64.zip`, plus a `SHA256SUMS` file. With the GitHub CLI, for example on Linux x64:
 
 ```bash
 gh release download --repo nerdblom/mupi-coding-agent --pattern 'mupi-linux-x64.tar.gz' --pattern SHA256SUMS
@@ -61,12 +61,7 @@ mupi --version
 
 ### Update mupi
 
-`mupi update` downloads the latest release from GitHub Releases when you run a release binary. The repository is private, so release lookups need a token in the environment:
-
-```bash
-export GITHUB_TOKEN=...   # or GH_TOKEN
-mupi update
-```
+`mupi update` downloads the latest release from GitHub Releases when you run a release binary.
 
 For a source checkout, pull and rebuild instead: `git pull && npm install --ignore-scripts && npm run build`. See [Command Line](cli.md#update-mupi) for update options.
 

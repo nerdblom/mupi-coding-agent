@@ -52,6 +52,6 @@ A release is a GitHub Release on `nerdblom/mupi-coding-agent` with standalone bi
    gh run list --workflow release.yml --limit 3
    gh release view --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}'
    ```
-   All six archives and `SHA256SUMS` must be present. The repository is private, so `mupi update` needs `GITHUB_TOKEN` or `GH_TOKEN` in the environment; confirm `mupi update --self` from an older binary picks up the new release.
+   All six archives and `SHA256SUMS` must be present. Confirm `mupi update --self` from an older binary picks up the new release.
 
 6. **If the workflow fails**: inspect the failed job. The release is created in the last step, so a failure earlier leaves no tag and no release; fix the cause on `main` and push `main:release` again, or rerun the workflow. If `gh release create` itself succeeded but the assets are wrong, delete the release and its tag (`gh release delete vX.Y.Z --cleanup-tag`) only with the user's approval, then rerun. Do not rerun `npm run release:patch` or `npm run release:minor` for the same version.
