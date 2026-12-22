@@ -1,3 +1,7 @@
+<p align="center">
+	<img src=".github/assets/mupi-icon.png" alt="mupi logo" width="128">
+</p>
+
 # mupi
 
 mupi (pronounced "muh-pie") is a lean, standalone, minimal and extensible coding-agent harness: a core agent loop with `read`, `bash`, `edit` and `write` tools and session management, extended through extensions, skills, prompt templates, themes and packages.

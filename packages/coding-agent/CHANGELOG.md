@@ -33,6 +33,7 @@
 
 ### Changed
 
+- The startup header now shows the six-line mupi block logo.
 - The project is now named mupi (pronounced "muh-pie"), with versioning restarted at 0.1.0 in a fresh repository at `github.com/nerdblom/mupi-coding-agent`.
 - Markdown messages no longer render LaTeX math to Unicode; math delimiters appear as plain text.
 - Removed startup release and package update checks. Use `mupi update` explicitly. Examples are available in the repository and excluded from npm and binary releases.
