@@ -3250,6 +3250,8 @@ All examples in [examples/extensions/](../examples/extensions/).
 | `dynamic-tools.ts` | Register tools after startup and during commands | `registerTool`, `session_start`, `registerCommand` |
 | `structured-output.ts` | Final structured-output tool with `terminate: true` | `registerTool`, terminating tool results |
 | `truncated-tool.ts` | Output truncation example | `registerTool`, `truncateHead` |
+| `background-jobs.ts` | Run shell commands in the background | `registerTool`, `createLocalBashOperations`, `sendMessage`, `on("session_shutdown")` |
+| `lsp.ts` | Query a language server | `registerTool`, `executionMode`, `on("session_shutdown")` |
 | `tool-override.ts` | Override built-in read tool | `registerTool` (same name as built-in) |
 | `built-in-tool-renderer.ts` | Custom rendering for built-in tools | `create*ToolDefinition`, `renderCall`, `renderResult`, `renderShell` |
 | `minimal-mode.ts` | Collapsed display for built-in tools | Built-in tool overrides, `renderResult` |
@@ -3259,6 +3261,7 @@ All examples in [examples/extensions/](../examples/extensions/).
 | `handoff.ts` | Cross-provider model handoff | `registerCommand`, `ui.editor`, `ui.custom` |
 | `qna.ts` | Q&A with custom UI | `registerCommand`, `ui.custom`, `setEditorText` |
 | `send-user-message.ts` | Inject user messages | `registerCommand`, `sendUserMessage` |
+| `goal.ts` | Continue until a goal is done | `on("agent_before_settle")`, `appendEntry`, `registerCommand`, `registerTool` |
 | `reload-runtime.ts` | Reload command and LLM tool handoff | `registerCommand`, `ctx.reload()`, `on("agent_settled")`, `sendUserMessage` |
 | **Events & Gates** |||
 | `permission-gate.ts` | Block dangerous commands | `on("tool_call")`, `ui.select` |

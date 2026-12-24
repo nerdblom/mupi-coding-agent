@@ -20,6 +20,7 @@ import type {
 	Model,
 	SimpleStreamOptions,
 	SystemMessage,
+	ToolResultMessage,
 	TranscriptContext,
 	Usage,
 } from "@nerdblom/mupi-ai/compat";
@@ -930,6 +931,56 @@ export function prepareCompaction(
 		fileOps,
 		settings,
 	};
+}
+
+// ============================================================================
+// Tool result pruning
+// ============================================================================
+
+const PRUNE_THRESHOLD_CHARS = 8192;
+const PRUNE_HEAD_CHARS = 4096;
+const PRUNE_TAIL_CHARS = 1024;
+
+export interface ToolResultEdit {
+	type: "context_edit";
+	targetId: string;
+	replacement: { content: ToolResultMessage["content"] };
+}
+
+/** Keep the start and end of a long text. */
+function pruneText(text: string): string {
+	if (text.length <= PRUNE_THRESHOLD_CHARS) return text;
+	// toWellFormed: a cut inside a surrogate pair would leave half a character, which providers reject.
+	const head = text.slice(0, PRUNE_HEAD_CHARS).toWellFormed();
+	const tail = text.slice(-PRUNE_TAIL_CHARS).toWellFormed();
+	const omitted = text.length - PRUNE_HEAD_CHARS - PRUNE_TAIL_CHARS;
+	return `${head}\n\n[... ${omitted} characters omitted to save context. Run the tool again if you need them. ...]\n\n${tail}`;
+}
+
+/**
+ * Shorten long tool results before `firstKeptEntryId`. Returns context edits, so the session keeps the
+ * original results, and the estimated tokens they save.
+ */
+export function pruneToolResults(
+	projection: SessionProjection,
+	firstKeptEntryId: string,
+): { edits: ToolResultEdit[]; savedTokens: number } {
+	const edits: ToolResultEdit[] = [];
+	let savedTokens = 0;
+	for (const { sourceEntry, messages } of projection.entries) {
+		if (sourceEntry.id === firstKeptEntryId) break;
+		for (const message of messages) {
+			if (message.role !== "toolResult") continue;
+			if (!message.content.some((block) => block.type === "text" && block.text.length > PRUNE_THRESHOLD_CHARS))
+				continue;
+			const content = message.content.map((block) =>
+				block.type === "text" ? { ...block, text: pruneText(block.text) } : block,
+			);
+			savedTokens += estimateTokens(message) - estimateTokens({ ...message, content });
+			edits.push({ type: "context_edit", targetId: sourceEntry.id, replacement: { content } });
+		}
+	}
+	return { edits, savedTokens };
 }
 
 // ============================================================================

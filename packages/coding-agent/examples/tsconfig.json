@@ -2,7 +2,7 @@
 // "@nerdblom/mupi-ai" is the extension view, which adds TypeBox's Type, Static and TSchema to the compat entry (the
 // view imports "@nerdblom/mupi-ai/compat", so that path stays the package's own).
 // The other paths repeat the root tsconfig.json; keep them in sync.
-// Also the test that imports the subagent example: it type-checks only against the extension view.
+// Also the tests that import examples using StringEnum: they type-check only against the extension view.
 {
 	"extends": "../../../tsconfig.json",
 	"compilerOptions": {
@@ -50,6 +50,7 @@
 		"./extensions/**/*",
 		"../../*/src/**/*.d.ts",
 		"../test/suite/regressions/8261-subagent-project-trust.test.ts",
+		"../test/optional-tool-examples.test.ts",
 		"../test/subagent-extension.test.ts"
 	],
 	"exclude": [

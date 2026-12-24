@@ -26,6 +26,8 @@ The startup header lists the instructions and resources mupi loaded. The editor 
 
 mupi does not ask before every tool call. Review commands and changed files, and use a sandbox for untrusted or unattended work. See [Security](security.md).
 
+mupi rejects a `write` that would replace a file the model has not read in the running session, or that changed since. The model then reads the file and tries again, so your own edits are not lost. This covers the `write` tool, not shell commands.
+
 ## Change direction
 
 You can send more input while mupi is working:

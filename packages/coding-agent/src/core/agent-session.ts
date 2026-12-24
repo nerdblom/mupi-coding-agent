@@ -73,7 +73,9 @@ import {
 	estimateProjectedContextTokens,
 	estimateTokens,
 	generateBranchSummary,
+	getCompactionThresholdTokens,
 	prepareCompaction,
+	pruneToolResults,
 	shouldCompact,
 } from "./compaction/index.ts";
 import { DEFAULT_THINKING_LEVEL, THINKING_LEVEL_OPTIONS } from "./defaults.ts";
@@ -137,6 +139,7 @@ import {
 	normalizeBuildSystemPromptOptions,
 	type SystemPromptModel,
 } from "./system-prompt.ts";
+import { ToolCallGuards } from "./tool-call-guards.ts";
 import { createToolNameMatcher } from "./tool-name-matcher.ts";
 import { type BashOperations, createLocalBashOperations } from "./tools/bash.ts";
 import { createAllToolDefinitions } from "./tools/index.ts";
@@ -431,6 +434,10 @@ export class AgentSession {
 	/** Context-only custom messages queued during a run, flushed once the current turn's tool results are in. */
 	private _pendingCustomMessages: CustomMessage[] = [];
 
+	private readonly _toolCallGuards: ToolCallGuards;
+	/** Reminders to add to the results of running calls, by tool call ID. */
+	private readonly _repeatReminders = new Map<string, string>();
+
 	// Compaction state
 	private _compactionAbortController: AbortController | undefined = undefined;
 	private _autoCompactionAbortController: AbortController | undefined = undefined;
@@ -514,6 +521,7 @@ export class AgentSession {
 		this._resourceLoader = config.resourceLoader;
 		this._customTools = config.customTools ?? [];
 		this._cwd = config.cwd;
+		this._toolCallGuards = new ToolCallGuards(this._cwd);
 		this._modelRuntime = config.modelRuntime;
 		this._extensionRunnerRef = config.extensionRunnerRef;
 		this._initialActiveToolNames = config.initialActiveToolNames;
@@ -665,8 +673,34 @@ export class AgentSession {
 
 	/** `tool_call` handlers. `parentToolCallId` is set for calls another tool made. */
 	private async _beforeToolCall(
-		{ toolCall, args }: BeforeToolCallContext,
+		context: BeforeToolCallContext,
 		parentToolCallId?: string,
+	): Promise<BeforeToolCallResult | undefined> {
+		const hookResult = await this._runToolCallHandlers(context, parentToolCallId);
+		// The guards are advice to the model, so they skip calls a tool made.
+		if (parentToolCallId) return hookResult;
+
+		// After the handlers, which may change the arguments in place.
+		const { toolCall } = context;
+		const args = context.args as Record<string, unknown>;
+		const reminder = this._toolCallGuards.countCall(toolCall.name, args);
+		let result = hookResult;
+		// Without the read tool the model could not follow the advice to read the file.
+		if (!result?.block && this.getActiveToolNames().includes("read")) {
+			const reason = await this._toolCallGuards.beforeFileCall(toolCall.id, toolCall.name, args);
+			if (reason) result = { block: true, reason };
+		}
+		if (!reminder) return result;
+		if (result?.block) {
+			return { ...result, reason: `${result.reason || "Tool execution was blocked"}\n\n${reminder}` };
+		}
+		this._repeatReminders.set(toolCall.id, reminder);
+		return result;
+	}
+
+	private async _runToolCallHandlers(
+		{ toolCall, args }: BeforeToolCallContext,
+		parentToolCallId: string | undefined,
 	): Promise<BeforeToolCallResult | undefined> {
 		const runner = this._extensionRunner;
 		if (!runner.hasHandlers("tool_call")) {
@@ -718,16 +752,21 @@ export class AgentSession {
 			...(resizeOptions ? { resizeOptions } : {}),
 		});
 
-		if (!hookResult && normalizedContent === content) {
+		const finalIsError = hookResult?.isError ?? isError;
+		if (!parentToolCallId) await this._toolCallGuards.afterFileCall(toolCall.id, finalIsError);
+		const reminder = this._repeatReminders.get(toolCall.id);
+		this._repeatReminders.delete(toolCall.id);
+
+		if (!hookResult && !reminder && normalizedContent === content) {
 			return undefined;
 		}
 
 		// The hook result already dropped structured content that replaced content no longer matches.
 		return {
-			content: normalizedContent,
+			content: reminder ? [...normalizedContent, { type: "text", text: reminder }] : normalizedContent,
 			details: hookResult?.details,
 			structuredContent: hookResult ? hookResult.structuredContent : result.structuredContent,
-			isError: hookResult?.isError ?? isError,
+			isError: finalIsError,
 			usage: hookResult?.usage,
 		};
 	}
@@ -1097,6 +1136,7 @@ export class AgentSession {
 		// This ensures the UI sees the updated queue state
 		if (event.type === "message_start" && event.message.role === "user") {
 			this._overflowRecoveryAttempted = false;
+			this._toolCallGuards.resetRepeats();
 			const messageText = contentText(event.message.content, "");
 			// Check steering queue first
 			const steeringIndex = this._steeringMessages.indexOf(messageText);
@@ -3146,6 +3186,20 @@ export class AgentSession {
 	}
 
 	/**
+	 * Shorten old tool results if that alone frees enough context, which saves the summary request and
+	 * keeps the conversation. "Enough" leaves room for another `keepRecentTokens`: a smaller gain would
+	 * invalidate the prompt cache now and still need a summary a few turns later.
+	 */
+	private _pruneInsteadOfCompacting(preparation: CompactionPreparation, model: Model<any>): boolean {
+		const { settings, tokensBefore, firstKeptEntryId } = preparation;
+		const { edits, savedTokens } = pruneToolResults(this.sessionManager.buildSessionProjection(), firstKeptEntryId);
+		const target = getCompactionThresholdTokens(model.contextWindow, settings) - settings.keepRecentTokens;
+		if (edits.length === 0 || tokensBefore - savedTokens > target) return false;
+		this._commitBoundaryDrafts(edits);
+		return true;
+	}
+
+	/**
 	 * Execute threshold or overflow compaction. Manual compaction uses
 	 * `AgentSession.compact()` instead. Both paths call the lower-level `compact()`
 	 * function imported from `./compaction/index.ts` after preparation and extension
@@ -3172,6 +3226,9 @@ export class AgentSession {
 			const preparation = prepareCompaction(pathEntries, settings);
 			if (!preparation) {
 				return false;
+			}
+			if (reason === "threshold" && this._pruneInsteadOfCompacting(preparation, model)) {
+				return this.agent.hasQueuedMessages();
 			}
 
 			abortController = new AbortController();

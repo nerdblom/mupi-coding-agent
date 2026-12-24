@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+### New Features
+
+- `write` no longer replaces a non-empty file the model has not read in the running session, or that changed since it saw it. See [Usage](docs/usage.md#follow-mupis-work).
+- Automatic compaction first shortens old tool results longer than 8,192 characters, and skips the summary when that frees enough context. See [Compaction](docs/compaction.md#shortening-old-tool-results-first).
+- Repeating a tool call with the same arguments adds a reminder to its result at 3, 5 and 8 calls in a row, then every 8 calls.
+- New extension examples: `background-jobs.ts` (shell commands in the background), `goal.ts` (keep working until an objective is done) and `lsp.ts` (query a language server). See [Examples Reference](docs/extensions.md#examples-reference).
+
+### Added
+
+- Added a reminder to the result of a tool call that the model repeats with the same arguments: at 3, 5 and 8 calls in a row, then every 8 calls.
+- Added the `background-jobs.ts`, `goal.ts` and `lsp.ts` extension examples.
+
+### Changed
+
+- The model can no longer overwrite a non-empty file with `write` unless it has read, written or edited its current content in the running session. This keeps changes made outside mupi. The check is off when the `read` tool is not active.
+- Automatic compaction at the token threshold first shortens old tool results longer than 8,192 characters. When that frees enough context, no summary is made and `session_before_compact` does not fire. The session file keeps the full results.
+
 ## [0.2.1] - 2026-12-22
 
 ### Fixed

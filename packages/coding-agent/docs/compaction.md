@@ -30,6 +30,16 @@ The threshold only decides when compaction starts. Summary requests use the mode
 
 During a multi-turn agent run, mupi checks the canonical projected context after tools finish and their results are appended, before starting the next assistant response. If the threshold is crossed, mupi compacts during `prepareNextTurn`, then performs the existing catch-up steering poll before `turn_start`. It skips this between-turn check when the completed tool batch terminates the run and no queued message requires another response. mupi also checks before a new user prompt and performs final-attempt overflow recovery after the low-level run ends.
 
+### Shortening old tool results first
+
+When the threshold triggers compaction, mupi first checks whether shortening old tool results is enough. Each text longer than 8,192 characters is cut to its first 4,096 and last 1,024 characters, with a note about what was omitted. Results in the recent part that compaction would keep (`keepRecentTokens`) stay complete.
+
+mupi uses this only when it brings the context at least `keepRecentTokens` below the threshold. It then makes no summary request and fires no compaction events. Otherwise the results stay as they are and normal compaction runs. Manual `/compact` and overflow recovery always summarize.
+
+The shortened versions are stored as `context_edit` entries, so the session file keeps the full results.
+
+### Overflow and early length stops
+
 A provider context-overflow error or an early final `stopReason: "length"` can select one compact-and-retry recovery attempt. Length responses with tool calls retain their synthetic failed tool results and follow the ordinary tool/queue scheduler rather than forcing the run to end.
 
 You can also trigger manually with `/compact [instructions]`, where optional instructions focus the summary.

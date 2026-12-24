@@ -40,6 +40,8 @@ For isolation setup and limitations, see [Run mupi in an isolated environment](.
 | `minimal-mode.ts` | Override built-in tool rendering for minimal display (only tool calls, no output in collapsed mode) |
 | `truncated-tool.ts` | Wraps ripgrep with proper output truncation (50KB/2000 lines) |
 | `ssh.ts` | Delegate all tools to a remote machine via SSH using pluggable operations |
+| `background-jobs.ts` | `job` tool that runs shell commands in the background and reports when they end |
+| `lsp.ts` | `lsp` tool for definitions, references and hover through a language server you install |
 | `subagent/` | Delegate tasks to specialized subagents with isolated context windows |
 
 ### Commands & UI
@@ -48,6 +50,7 @@ For isolation setup and limitations, see [Run mupi in an isolated environment](.
 |-----------|-------------|
 | `preset.ts` | Named presets for model, thinking level, tools, and instructions via `--preset` flag and `/preset` command |
 | `plan-mode/` | Claude Code-style plan mode for read-only exploration with `/plan` command and step tracking |
+| `goal.ts` | `/goal <objective>` keeps the agent working until it reports the goal complete or blocked |
 | `tools.ts` | Interactive `/tools` command to enable/disable tools with session persistence |
 | `handoff.ts` | Transfer context to a new focused session via `/handoff <goal>` |
 | `qna.ts` | Extracts questions from last response into editor via `ctx.ui.setEditorText()` |
