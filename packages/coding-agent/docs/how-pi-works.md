@@ -42,7 +42,7 @@ All interfaces use the same agent and session mechanisms.
 
 Extensions are TypeScript modules loaded into the mupi process. Their factory functions register tools, commands, shortcuts, providers, event handlers, renderers, and terminal UI.
 
-Skills provide on-demand instructions and supporting files. Prompt templates provide reusable message text. Themes provide terminal colors. Packages distribute these resources through npm or git.
+Skills provide on-demand instructions and supporting files. Prompt templates provide reusable message text. Themes provide terminal colors. Packages bundle these resources. mupi loads them from [local paths](packages.md) and does not install or update them.
 
 ## Trust and permissions
 

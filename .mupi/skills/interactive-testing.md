@@ -16,4 +16,4 @@ tmux send-keys -t mupi-test Escape               # special keys (also C-o for ct
 tmux kill-session -t mupi-test
 ```
 
-For release smoke tests, start the tmux session with `-c /tmp` and replace `./mupi-test.sh` with the absolute path to the release binary. Test the Node build (`node packages/coding-agent/dist/cli.js`, or `mupi` after `npm link`) and the standalone Bun binary separately, submit a prompt, and wait for the model reply; startup alone is not a passing smoke test.
+For release smoke tests, start the tmux session with `-c /tmp` and replace `./mupi-test.sh` with the absolute path to the release binary. Test the Node build (`node packages/coding-agent/dist/bundle/cli.js`, or `mupi` after `npm link`) and the standalone Bun binary separately, submit a prompt, and wait for the model reply; startup alone is not a passing smoke test.

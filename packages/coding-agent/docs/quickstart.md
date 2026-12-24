@@ -14,10 +14,10 @@ mupi requires Node.js 22.19 or newer when you build it from source. The release 
 
 ```bash
 git clone https://github.com/nerdblom/mupi-coding-agent
-cd mupi
+cd mupi-coding-agent
 npm install --ignore-scripts
 npm run build
-node packages/coding-agent/dist/cli.js
+node packages/coding-agent/dist/bundle/cli.js
 ```
 
 To get a `mupi` command on your `PATH`, link the built package:

@@ -4,7 +4,7 @@ mupi (pronounced "muh-pie") is a lean, standalone, minimal and extensible coding
 
 mupi has no hosted services: the model catalog is checked into the repository, there is no telemetry, no hosted installer and no cloud share viewer. It does not include MCP, codemode, sub-agents or plan mode; build the last two as an extension. It is derived from [pi](https://github.com/earendil-works/pi) by Mario Zechner (MIT) and runs side by side with it: the binary is `mupi`, user files live in `~/.mupi/agent/`, project files in `.mupi/`, and environment variables use the `MUPI_` prefix.
 
-Customize mupi with [extensions](docs/extensions.md), [skills](docs/skills.md), [prompt templates](docs/prompt-templates.md), and [themes](docs/themes.md). Bundle them as [packages](docs/packages.md) and share them via npm or git.
+Customize mupi with [extensions](docs/extensions.md), [skills](docs/skills.md), [prompt templates](docs/prompt-templates.md), and [themes](docs/themes.md). Bundle them as [packages](docs/packages.md) to share them. mupi loads packages from local paths; you install and update them yourself with npm or git.
 
 Use mupi [interactively](docs/usage.md), automate it in [print or JSON mode](docs/cli.md), or build apps with the [TypeScript SDK](docs/sdk.md).
 
@@ -20,7 +20,7 @@ To build from a checkout instead:
 
 ```bash
 git clone https://github.com/nerdblom/mupi-coding-agent
-cd mupi
+cd mupi-coding-agent
 npm install --ignore-scripts
 npm run build
 cd packages/coding-agent

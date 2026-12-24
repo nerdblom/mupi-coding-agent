@@ -10,7 +10,7 @@ It is derived from [pi](https://github.com/earendil-works/pi) by Mario Zechner (
 
 ## What mupi is
 
-- A terminal coding agent you adapt to your workflow with [extensions](packages/coding-agent/docs/extensions.md), [skills](packages/coding-agent/docs/skills.md), [prompt templates](packages/coding-agent/docs/prompt-templates.md) and [themes](packages/coding-agent/docs/themes.md). Bundle them as [packages](packages/coding-agent/docs/packages.md) and share them through npm or git.
+- A terminal coding agent you adapt to your workflow with [extensions](packages/coding-agent/docs/extensions.md), [skills](packages/coding-agent/docs/skills.md), [prompt templates](packages/coding-agent/docs/prompt-templates.md) and [themes](packages/coding-agent/docs/themes.md). Bundle them as [packages](packages/coding-agent/docs/packages.md) to share them. mupi loads packages from local paths; you install and update them yourself with npm or git.
 - Usable [interactively](packages/coding-agent/docs/usage.md), in [print or JSON mode](packages/coding-agent/docs/cli.md), or embedded through the [TypeScript SDK](packages/coding-agent/docs/sdk.md).
 - Self-contained. The model catalog is checked into the repository, builds are offline, and there is no telemetry.
 
@@ -36,10 +36,10 @@ mupi
 
 ```bash
 git clone https://github.com/nerdblom/mupi-coding-agent
-cd mupi
+cd mupi-coding-agent
 npm install --ignore-scripts
 npm run build
-node packages/coding-agent/dist/cli.js
+node packages/coding-agent/dist/bundle/cli.js
 ```
 
 To get a `mupi` command on your `PATH`, link the built package:
@@ -121,7 +121,7 @@ For persistent use, add absolute paths to the `extensions` array in `~/.mupi/age
 
 ## Development
 
-This is a personal, privately hosted project. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to work on it and [AGENTS.md](AGENTS.md) for the project rules, for both humans and agents.
+This is a personal project. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to work on it and [AGENTS.md](AGENTS.md) for the project rules, for both humans and agents.
 
 ```bash
 npm install --ignore-scripts  # Install dependencies without running lifecycle scripts

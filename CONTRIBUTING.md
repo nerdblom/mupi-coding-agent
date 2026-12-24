@@ -1,6 +1,6 @@
 # Contributing to mupi
 
-mupi is a personal, privately hosted fork of the pi coding agent. It is not accepting outside contributions. This file describes how to work on it.
+mupi is a personal fork of the pi coding agent. It is not accepting outside contributions. This file describes how to work on it.
 
 ## Principles
 

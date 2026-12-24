@@ -35,7 +35,7 @@ COPY . .
 RUN npm install --ignore-scripts && npm run build
 
 WORKDIR /workspace
-ENTRYPOINT ["node", "/opt/mupi/packages/coding-agent/dist/cli.js"]
+ENTRYPOINT ["node", "/opt/mupi/packages/coding-agent/dist/bundle/cli.js"]
 ```
 
 Add a `.dockerignore` that excludes `node_modules` and the `dist` directories so host builds do not leak into the image. Build the image from the checkout root:
